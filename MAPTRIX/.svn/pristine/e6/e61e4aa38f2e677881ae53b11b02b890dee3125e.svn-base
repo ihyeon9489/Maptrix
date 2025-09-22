@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.attraction.stamp.mapper.StampMapper">
+
+	<!-- 위치 정보 관련 -->
+	<select id="checkArea" resultType="hashMap" parameterType="hashMap">
+		SELECT T.AREA_ID, T.SIG_CD, T.AREA_SQKM, T.GEOM_WKT
+		FROM CODE_AREAS T
+		WHERE SDO_RELATE(
+		    T.GEOM_SDO_4326,
+		    MDSYS.SDO_GEOMETRY(2001, 4326, MDSYS.SDO_POINT_TYPE(#{lon}, #{lat}, NULL), NULL, NULL),
+		    'mask=ANYINTERACT'
+		) = 'TRUE'
+		ORDER BY
+		    SDO_GEOM.SDO_DISTANCE(
+		        T.GEOM_SDO_4326,
+		        MDSYS.SDO_GEOMETRY(2001, 4326, MDSYS.SDO_POINT_TYPE(#{lon}, #{lat}, NULL), NULL, NULL),
+		        0.005, 'unit=M'
+		    ) ASC
+		FETCH FIRST 1 ROWS ONLY
+	</select>
+	
+	<select id="checkRoad" resultType="hashMap" parameterType="hashMap">
+		SELECT 
+			ROAD_NAME,
+			ROAD_ID,
+			GEOM_WKT,
+			SDO_GEOM.SDO_DISTANCE(
+				POLY_GEOM,
+				SDO_GEOMETRY(2001, 4326, SDO_POINT_TYPE(#{lon}, #{lat}, NULL), NULL, NULL),
+				0.0002 -- tolerance
+			) AS DISTANCE
+		FROM CODE_ROAD_NAME
+		WHERE POLY_GEOM IS NOT NULL
+		ORDER BY DISTANCE
+		FETCH FIRST 1 ROWS ONLY
+	</select>
+	
+	<select id="checkStore" resultType="hashMap" parameterType="hashMap">
+		SELECT *
+		FROM (
+			SELECT 
+				STORE_ID,
+				STORE_NAME,
+				LATITUDE,
+				LONGITUDE,
+				6371 * ACOS(
+					COS(#{lon} * ACOS(-1) / 180) * COS(LATITUDE * ACOS(-1) / 180) *
+					COS((LONGITUDE - #{lat}) * ACOS(-1) / 180) +
+					SIN(#{lon} * ACOS(-1) / 180) * SIN(LATITUDE * ACOS(-1) / 180)
+				) AS DISTANCE
+			FROM TEST_SHOP
+			WHERE LATITUDE IS NOT NULL AND LONGITUDE IS NOT NULL
+		)
+		ORDER BY DISTANCE
+		FETCH FIRST 1 ROWS ONLY
+	</select>
+
+	<!-- 스탬프 정보 조회 -->
+	<select id="stampInfoByAreaAndRoad" resultType="kr.or.ddit.attraction.stamp.vo.StStampVO" parameterType="hashMap">
+		SELECT
+			ROAD_ID, RN_IDX
+		FROM
+			ST_STAMP_CK
+		WHERE 
+			BAS_ID = #{area}
+			AND ROAD_ID = #{road} 
+	</select>
+	
+	<select id="myStampByCode" resultType="kr.or.ddit.attraction.stamp.vo.StStampVO" parameterType="hashMap">
+		SELECT
+			STAMP_ID,
+			USER_ID,
+			AREA_ID,
+			ROAD_ID,
+			CREATED_AT
+		FROM
+			ST_STAMP
+		<where>
+			USER_ID = #{userId}
+			<if test="areaId != null and areaId != ''">
+				AND AREA_ID = #{areaId}
+			</if>
+		</where>
+	</select>
+	
+	<select id="getDayStamp" resultType="kr.or.ddit.attraction.stamp.vo.StStampVO" parameterType="hashMap">
+		SELECT
+			STAMP_ID, USER_ID, AREA_ID, ROAD_ID, CREATED_AT
+		FROM
+			ST_STAMP
+		WHERE 
+			TRUNC(CREATED_AT) = TO_DATE(#{day}, 'YYYY-MM-DD')
+			AND USER_ID = #{userId}
+	</select>
+	
+	<select id="checkStamp" resultType="kr.or.ddit.attraction.stamp.vo.StStampVO" parameterType="kr.or.ddit.attraction.stamp.vo.StStampVO">
+		SELECT 
+			STAMP_ID,
+			USER_ID,
+			AREA_ID,
+			ROAD_ID,
+			CREATED_AT
+        FROM
+        	ST_STAMP
+        WHERE
+        	USER_ID = #{userId}
+        AND AREA_ID = #{areaId}
+        AND ROAD_ID = #{roadId}
+	</select>
+	
+	<!-- 스탬프 카드 관련 -->
+	<select id="checkStampCard" resultType="kr.or.ddit.attraction.stamp.vo.StCardVO" parameterType="kr.or.ddit.attraction.stamp.vo.StStampVO">
+		SELECT 
+          	USER_ID,
+          	AREA_ID
+        FROM
+        	ST_CARD
+        WHERE
+        	USER_ID = #{userId}
+        AND AREA_ID = #{areaId}
+	</select>
+	
+	<insert id="insertStampCard" parameterType="kr.or.ddit.attraction.stamp.vo.StCardVO">
+		INSERT INTO ST_CARD(
+			USER_ID,
+			AREA_ID,
+			CREATED_AT
+        )
+        VALUES(
+        	#{userId},
+        	#{areaId},
+        	SYSDATE
+        )
+	</insert>
+	
+	<!-- 스탬프 생성 -->
+	<insert id="insertStamp" parameterType="kr.or.ddit.attraction.stamp.vo.StStampVO">
+		INSERT INTO ST_STAMP(
+			STAMP_ID,
+			USER_ID,
+			AREA_ID,
+			ROAD_ID,
+			CREATED_AT
+        )
+        VALUES(
+        	SEQ_ST_STAMP_ID.NEXTVAL,
+        	#{userId},
+        	#{areaId},
+        	#{roadId},
+        	SYSDATE
+        )
+	</insert>
+	
+	
+	<!-- 상점 정보 -->
+	<select id="selectStore" resultType="hashMap" parameterType="hashMap">
+		SELECT
+			STORE_ID
+			, STORE_NAME
+			, BRANCH_NAME
+			, MAIN_INDUSTRY_CODE
+			, MAIN_INDUSTRY_NAME
+			, MID_INDUSTRY_CODE
+			, MID_INDUSTRY_NAME
+			, SUB_INDUSTRY_CODE
+			, SUB_INDUSTRY_NAME
+			, STANDARD_INDUSTRY_CODE
+			, STANDARD_INDUSTRY_NAME
+			, SIDO_CODE, SIDO_NAME
+			, SIGUNGU_CODE
+			, SIGUNGU_NAME
+			, ADMIN_DONG_CODE
+			, ADMIN_DONG_NAME
+			, LEGAL_DONG_CODE
+			, LEGAL_DONG_NAME
+			, JIBUN_CODE
+			, LAND_DIVISION_CODE
+			, LAND_DIVISION_NAME
+			, JIBUN_MAIN_NUMBER
+			, JIBUN_SUB_NUMBER
+			, JIBUN_ADDRESS
+			, ROAD_CODE
+			, ROAD_NAME
+			, BUILDING_MAIN_NUMBER
+			, BUILDING_SUB_NUMBER
+			, BUILDING_MGMT_NUMBER
+			, BUILDING_NAME
+			, ROAD_ADDRESS
+			, OLD_POSTAL_CODE
+			, NEW_POSTAL_CODE
+			, DONG_INFO
+			, FLOOR_INFO
+			, LONGITUDE
+			, LATITUDE
+		FROM
+			STATS_DATA_STORE_INFO
+		WHERE
+			MAIN_INDUSTRY_NAME = '음식'
+           AND MID_INDUSTRY_NAME = '서양식'
+           AND SUB_INDUSTRY_NAME = '경양식'
+	</select>
+</mapper>

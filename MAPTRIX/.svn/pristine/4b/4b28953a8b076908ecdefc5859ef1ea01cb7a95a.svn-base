@@ -1,0 +1,17 @@
+package kr.or.ddit.startup.design.service;
+
+import java.util.Map;
+
+import kr.or.ddit.startup.design.vo.SuShowDesignVO;
+
+public interface DesignService {
+	
+	// 2D 시뮬레이터에서 생성된 디자인 정보를 DB에 저장
+    int insertDesign(SuShowDesignVO suShowDesignVO);
+    
+    // 마이페이지에 필요한 데이터(내 디자인, 좋아요한 포스트)를 가져오는 메소드
+    Map<String, Object> getMyPageData(String userId);
+    
+    // ID로 디자인 정보 조회
+    SuShowDesignVO getDesignById(int designId);
+}

@@ -1,0 +1,37 @@
+package kr.or.ddit.cs.survey.service;
+
+import java.util.List;
+import java.util.Map;
+
+import kr.or.ddit.cs.survey.vo.CsSurveyVO;
+
+public interface CsSurveyService {
+    List<CsSurveyVO> getAllSurveys();
+
+    CsSurveyVO getSurveyWithQuestions(int surveyId);
+
+    void saveSurveyResponse(Map<Integer, Integer> answers, String userId);
+
+    List<CsSurveyVO> getAllSurveysWithParticipation(String userId);
+
+    List<CsSurveyVO> selectSurveyList();
+
+    CsSurveyVO selectSurvey(int surveyId);
+
+    List<CsSurveyVO> selectAllSurveyList();  // 관리자용
+
+    List<CsSurveyVO> selectAllSurveyListWithCount();
+
+    List<CsSurveyVO> selectSurveyPage(Map<String, Object> paramMap);
+
+    int countSurveys(Map<String, Object> paramMap); // 추가
+
+    void insertSurvey(CsSurveyVO survey);
+
+    void insertSurveyWithQuestions(CsSurveyVO survey);
+
+    CsSurveyVO selectSurveyWithQuestions(int surveyId);
+
+    void updateSurveyStatus(CsSurveyVO survey);
+
+}

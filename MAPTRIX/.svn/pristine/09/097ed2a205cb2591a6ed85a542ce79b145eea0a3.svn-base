@@ -1,0 +1,71 @@
+package kr.or.ddit.admin.main.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/admin")
+public class AdminMainController {
+
+    // 관리자메인
+    @GetMapping
+    public String adminMain() {
+
+        return "admin/adminMain";
+    }
+
+    // 회원상태 관리 및 조회
+    @GetMapping("/userStatusM")
+    public String userStatusM() {
+
+        return "admin/userStatusM";
+    }
+
+    // 회원통계
+    @GetMapping("/userStats")
+    public String userStats() {
+
+        return "admin/userStats";
+    }
+
+    // 상권분석
+    @GetMapping("/report")
+    public String report() {
+
+        return "admin/report";
+    }
+
+    // api신청관리
+    @GetMapping("/apiData")
+    public String apiData() {
+
+        return "admin/apiData";
+    }
+
+    // 로그 관리
+    @GetMapping("/sysLog")
+    public String sysLog() {
+
+        return "admin/sysLog";
+    }
+
+
+    // 역량테스트
+    @GetMapping("/test")
+    public String test() {
+
+        return "admin/test";
+    }
+
+    // 축제 정보 관리
+    @GetMapping("/event")
+    public String event() {
+
+        return "admin/event";
+    }
+
+}

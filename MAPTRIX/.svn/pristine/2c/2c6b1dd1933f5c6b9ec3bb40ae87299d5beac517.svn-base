@@ -1,0 +1,60 @@
+package kr.or.ddit.community.free.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import kr.or.ddit.common.vo.code.CodeBizVO;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.service.CodeBizService;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import kr.or.ddit.user.signin.service.UserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * ReviewPostController
+ * 창업 소통 후기 게시판 및 댓글 관련 웹 요청을 처리하는 컨트롤러입니다.
+ * 웹 페이지 렌더링과 RESTful API 호출을 혼합하여 구현됩니다.
+ */
+@Slf4j
+@Controller
+@RequestMapping("/comm/free")
+@RequiredArgsConstructor
+public class FreePostChatController {
+
+	@Autowired
+    private  ChatRoomService chatRoomService;
+    
+	@Autowired
+	private  CodeBizService codeBizService; 
+    //마침 유저서비스에 있는 업종 코드 메소드를 가져와서 쓰려고 
+
+    /**
+     * 특정 업종의 게시판/채팅방 페이지 "틀"을 로딩
+     */
+    @GetMapping("/{bizCodeId}")
+    public String enterBizBoard(@PathVariable String bizCodeId, Model model) {
+        
+        // 1. 해당 업종의 채팅방 정보 조회
+        ChatRoomsVO chatRoom = chatRoomService.findRoomByBizCode(bizCodeId);
+        
+        // --- ▼▼▼▼▼ 이 부분 확인 ▼▼▼▼▼ ---
+        CodeBizVO bizInfo = codeBizService.getBizInfoByCode(bizCodeId);
+        
+        // 로그를 추가하여 bizInfo 객체의 상태를 확인합니다.
+        log.info("조회된 업종 정보 (bizInfo): {}", bizInfo);
+        // --- ▲▲▲▲▲ 이 부분 확인 ▲▲▲▲▲ ---
+        
+        // 3. View에 "틀"을 구성하는데 필요한 최소한의 정보만 전달
+        model.addAttribute("chatRoom", chatRoom);
+        model.addAttribute("bizInfo", bizInfo);
+        
+        // 4. 게시글 목록은 여기서 전달하지 않음! (JavaScript가 요청할 것)
+        
+        return "comm/free/boardAndChat"; // "views/comm/free/boardAndChat.jsp"
+    }
+}

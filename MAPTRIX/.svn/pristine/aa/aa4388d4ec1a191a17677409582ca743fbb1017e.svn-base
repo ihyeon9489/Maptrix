@@ -1,0 +1,22 @@
+package kr.or.ddit.cs.org.service.impl;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.cs.org.mapper.OrgEmpMapper;
+import kr.or.ddit.cs.org.service.OrgService;
+import kr.or.ddit.cs.org.vo.OrgEmpVO;
+
+@Service
+public class OrgServiceImpl implements OrgService {
+
+    @Autowired
+    private OrgEmpMapper orgEmpMapper;
+
+    @Override
+    public List<OrgEmpVO> getAllEmployees() {
+        return orgEmpMapper.selectOrgEmpList();
+    }
+}

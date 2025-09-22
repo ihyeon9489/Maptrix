@@ -1,0 +1,189 @@
+package kr.or.ddit.attraction.stamp.controller;
+
+import java.sql.Clob;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import kr.or.ddit.attraction.stamp.service.StampService;
+import kr.or.ddit.attraction.stamp.vo.StCardVO;
+import kr.or.ddit.attraction.stamp.vo.StStampVO;
+import kr.or.ddit.user.signin.service.impl.CustomUser;
+import lombok.extern.slf4j.Slf4j;
+
+//(2025.08.10 장세진) 구조 리팩토링 => Stamp,Point,Flow,Apply메소드 분리
+
+@Slf4j
+@RestController
+@RequestMapping("/attraction") // 기존 경로 유지
+public class StampController {
+
+    @Value("${frontend.url}")
+    private String frontendUrl;
+	
+    @Autowired
+    private StampService stampService;
+    
+	@GetMapping("/my-stamp")
+	public String myStamp() {
+		return "redirect:" + frontendUrl;
+	}
+
+    /**
+     * 우편번호별 내 모든 스탬프
+     */
+    @GetMapping("/myStamp-by-area")
+    public ResponseEntity<List<StStampVO>> myStampByArea(@RequestParam Map<String, Object> param, @AuthenticationPrincipal CustomUser customUser) {
+        if (customUser == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+        String userId = customUser.getUsersVO().getUserId();
+        param.put("userId", userId);
+        
+        List<StStampVO> stampList = stampService.myStampByCode(param);
+        return new ResponseEntity<>(stampList, HttpStatus.OK);
+    }
+
+    /**
+     * 우편번호 스탬프 찍기
+     */
+    @PostMapping("/insert-stamp")
+    public Map<String, Object> insertStamp(@RequestBody StStampVO stampInfo, @AuthenticationPrincipal CustomUser customUser) {
+        Map<String, Object> resultMap = new HashMap<>();
+		
+		if (customUser == null) {
+			resultMap.put("msg", "로그인을 해주세요");
+		    resultMap.put("status", false);
+			return resultMap;
+		}
+	    
+	    String userId = customUser.getUsersVO().getUserId();
+	    stampInfo.setUserId(userId);
+	    
+	    log.info("insertStamp => stampInfo :" + stampInfo);
+	    
+	    if(stampService.checkStampCard(stampInfo) == null) {
+	    	StCardVO card = new StCardVO();
+	    	card.setAreaId(stampInfo.getAreaId());
+	    	card.setUserId(userId);
+	    	
+	    	if(stampService.insertStampCard(card) > 0) {
+	    		if(stampService.insertStamp(stampInfo) > 0) {
+	    			resultMap.put("status",true);
+		    		resultMap.put("msg","등록이 완료 되었습니다");
+	    		}
+	    	}
+	    } else {
+	    	if(stampService.checkStamp(stampInfo) == null) {
+	    		if(stampService.insertStamp(stampInfo) > 0) {
+	    			resultMap.put("status",true);
+		    		resultMap.put("msg","등록이 완료 되었습니다");
+	    		}
+	    		log.info("insertStamp => 스탬프 등록 :" );
+	    	} else {
+	    		resultMap.put("status",false);
+	    		resultMap.put("msg","이미 등록된 스탬프입니다");
+	    		log.info("insertStamp => 이미함 :" );
+	    	}
+	    }
+	    return resultMap;
+    }
+
+    /**
+     * 우편번호, 도로명 체크
+     */
+	@PostMapping("/check-area")
+	public Map<String, Object> checkArea(@RequestBody Map<String, Object> latlon) {
+	    Map<String, Object> resultMap = new HashMap<>();
+
+	    System.out.println("[요청 좌표] " + latlon);
+
+	    Map<String, Object> areaMap = stampService.checkArea(latlon);
+	    Map<String, Object> roadMap = stampService.checkRoad(latlon);
+
+	    convertClobToString(areaMap);
+	    convertClobToString(roadMap);
+
+	    System.out.println("[지역 정보] " + areaMap);
+	    System.out.println("[도로 정보] " + roadMap);
+
+	    resultMap.put("location", latlon);
+	    resultMap.put("area", areaMap != null ? areaMap.get("AREA_ID") : "00000");
+	    resultMap.put("road", roadMap != null ? roadMap.get("ROAD_ID") : "00000");
+	    
+	    System.out.println("[resultMap] " + resultMap);
+	    
+	    List<StStampVO> stampList = stampService.stampInfoByAreaAndRoad(resultMap);
+	    
+		if(stampList != null && !stampList.isEmpty()) {
+			resultMap.put("result", true);
+		} else {
+			resultMap.put("result", false);
+		}
+	    return resultMap;
+	}
+
+	private void convertClobToString(Map<String, Object> map) {
+	    if (map == null) return;
+	    for (Map.Entry<String, Object> entry : map.entrySet()) {
+	        if (entry.getValue() instanceof Clob) {
+	            try {
+	                Clob clob = (Clob) entry.getValue();
+	                entry.setValue(clob.getSubString(1, (int) clob.length()));
+	            } catch (SQLException e) {
+	                log.error("CLOB to String conversion failed", e);
+	                entry.setValue(null);
+	            }
+	        }
+	    }
+	}
+	
+	/**
+     * 대전 내 상점
+     */
+	@GetMapping("/select-store")
+    public ResponseEntity<List<Map<String,Object>>> selectStore(@RequestParam Map<String, Object> param, @AuthenticationPrincipal CustomUser customUser) {
+        if (customUser == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+        String userId = customUser.getUsersVO().getUserId();
+        param.put("userId", userId);
+        
+        List<Map<String,Object>> storeList = stampService.selectStore(param);
+        System.out.println(storeList);
+        
+        return new ResponseEntity<>(storeList, HttpStatus.OK);
+    }
+	
+	/**
+     * 상점 관심
+     */
+	@PostMapping("/storeLike")
+	public Map<String, Object> insertStroeLike(@RequestBody Map<String, Object> stampInfo, @AuthenticationPrincipal CustomUser customUser) {
+		Map<String, Object> resultMap = new HashMap<>();
+		
+		if (customUser == null) {
+            return resultMap;
+        }
+        String userId = customUser.getUsersVO().getUserId();
+        //param.put("userId", userId);
+        
+        //List<Map<String,Object>> storeList = stampService.selectStore(param);
+        //System.out.println(storeList);
+        
+        return resultMap;
+    }
+}

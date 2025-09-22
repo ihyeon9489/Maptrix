@@ -1,0 +1,44 @@
+package kr.or.ddit.user.my.openapi.controller;
+
+import java.security.Principal;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import kr.or.ddit.openapi.apply.service.OpenApiService;
+import kr.or.ddit.openapi.apply.vo.MySubscriptionVO;
+
+@Controller
+@RequestMapping("/my/openapi/status")
+public class MyOpenApiController {
+	
+	@Autowired OpenApiService openApiService;
+	
+	
+    /**
+     * @method Name : myApiStatus
+     * @Description : 로그인한 사용자의 API 신청/구독 현황 페이지로 이동한다.
+     * @param model : View에 데이터를 전달하기 위한 Model 객체
+     * @param principal : 현재 로그인한 사용자 정보를 담고 있는 객체
+     * @return : 나의 API 현황을 보여줄 View의 논리적 경로
+     */
+    @GetMapping
+    public String myApiStatus(Model model, Principal principal) {
+        // 1. 현재 로그인한 사용자의 ID를 가져온다.
+        String currentUserId = principal.getName();
+        
+        // 2. 서비스에 userId를 전달하여 해당 사용자의 구독 목록을 조회한다.
+        List<MySubscriptionVO> mySubscriptionList = openApiService.findMySubscriptionList(currentUserId);
+        
+        // 3. 조회된 목록을 View에 전달하기 위해 model에 담는다.
+        model.addAttribute("mySubscriptionList", mySubscriptionList);
+        
+        // 4. 보여줄 JSP 페이지의 경로를 반환한다.
+        return "my/openapi/myApiStatus";
+    }
+
+}

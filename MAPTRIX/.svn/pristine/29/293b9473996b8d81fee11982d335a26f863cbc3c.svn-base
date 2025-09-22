@@ -1,0 +1,110 @@
+package kr.or.ddit.user.my.community.service.impl;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.user.my.community.mapper.MyCommunityMapper;
+import kr.or.ddit.user.my.community.service.MyCommunityService;
+import kr.or.ddit.user.my.community.vo.MyCommunityVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 마이페이지 게시판 활동내역 서비스 구현체
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class MyCommunityServiceImpl implements MyCommunityService {
+    
+    private final MyCommunityMapper communityMapper;
+    
+    @Override
+    public List<MyCommunityVO> getUserActivityList(String userId, int currentPage, int pageSize,
+                                                     String activityType, String boardType) {
+        log.info("getUserActivityList() 실행 - userId: {}, currentPage: {}, pageSize: {}, activityType: {}, boardType: {}", 
+                userId, currentPage, pageSize, activityType, boardType);
+        
+        // 페이징 계산
+        int startRow = (currentPage - 1) * pageSize + 1;
+        int endRow = currentPage * pageSize;
+        
+        // 검색 조건 설정
+        Map<String, Object> searchParams = new HashMap<>();
+        searchParams.put("userId", userId);
+        searchParams.put("activityType", activityType);
+        searchParams.put("boardType", boardType);
+        searchParams.put("startRow", startRow);
+        searchParams.put("endRow", endRow);
+        
+        List<MyCommunityVO> activityList = communityMapper.selectUserActivityList(searchParams);
+        log.info("조회된 활동내역 수: {}", activityList.size());
+        
+        return activityList;
+    }
+    
+    @Override
+    public int getUserActivityCount(String userId, String activityType, String boardType) {
+        log.info("getUserActivityCount() 실행 - userId: {}, activityType: {}, boardType: {}", 
+                userId, activityType, boardType);
+        
+        Map<String, Object> searchParams = new HashMap<>();
+        searchParams.put("userId", userId);
+        searchParams.put("activityType", activityType);
+        searchParams.put("boardType", boardType);
+        
+        int totalCount = communityMapper.selectUserActivityCount(searchParams);
+        log.info("전체 활동내역 수: {}", totalCount);
+        
+        return totalCount;
+    }
+    
+    @Override
+    public Map<String, Integer> getUserActivityStatistics(String userId) {
+        log.info("getUserActivityStatistics() 실행 - userId: {}", userId);
+        
+        Map<String, Integer> statistics = new HashMap<>();
+        
+        try {
+            // 자유게시판 통계
+            statistics.put("freePostCount", communityMapper.selectFreePostCount(userId));
+            statistics.put("freeCommentCount", communityMapper.selectFreeCommentCount(userId));
+            
+            // 창업후기 통계
+            statistics.put("reviewPostCount", communityMapper.selectReviewPostCount(userId));
+            statistics.put("reviewCommentCount", communityMapper.selectReviewCommentCount(userId));
+            
+            // 총 게시글/댓글 수 계산
+            int totalPostCount = statistics.get("freePostCount") + statistics.get("reviewPostCount");
+            int totalCommentCount = statistics.get("freeCommentCount") + 
+                                  statistics.get("reviewCommentCount"); // newsCommentCount를 제외합니다.
+            
+            statistics.put("totalPostCount", totalPostCount);
+            statistics.put("totalCommentCount", totalCommentCount);
+            statistics.put("totalActivityCount", totalPostCount + totalCommentCount);
+            
+            log.info("활동 통계 - 총 게시글: {}, 총 댓글: {}, 총 활동: {}", 
+                    totalPostCount, totalCommentCount, totalPostCount + totalCommentCount);
+                    
+        } catch (Exception e) {
+            log.error("활동 통계 조회 중 오류 발생 - userId: {}", userId, e);
+            // 오류 발생 시 0으로 초기화
+            statistics.replaceAll((k, v) -> 0);
+        }
+        
+        return statistics;
+    }
+    
+    @Override
+    public List<MyCommunityVO> getRecentUserActivity(String userId, int limit) {
+        log.info("getRecentUserActivity() 실행 - userId: {}, limit: {}", userId, limit);
+        
+        List<MyCommunityVO> recentActivity = communityMapper.selectRecentUserActivity(userId, limit);
+        log.info("최근 활동내역 조회 완료 - 조회된 수: {}", recentActivity.size());
+        
+        return recentActivity;
+    }
+}

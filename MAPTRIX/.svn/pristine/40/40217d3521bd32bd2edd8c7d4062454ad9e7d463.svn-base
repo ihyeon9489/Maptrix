@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="kr.or.ddit.startup.design.mapper.DesignMapper">
+
+    <insert id="insertDesign" parameterType="kr.or.ddit.startup.design.vo.SuShowDesignVO">
+        <selectKey keyProperty="designId" resultType="int" order="BEFORE">
+            SELECT SEQ_SU_SHOW_DESIGN_ID.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO SU_SHOW_DESIGN (
+            DESIGN_ID,
+            USER_ID,
+            DESIGN_NAME,
+            DESIGN_DATA,
+            FILE_GROUP_NO, 
+            CREATED_AT,
+            IS_DELETED
+        ) VALUES (
+            #{designId},
+            #{userId},
+            #{designName},
+            #{designData, jdbcType=CLOB},
+            #{fileGroupNo}, 
+            SYSDATE,
+            'N'
+        )
+    </insert>
+</mapper>

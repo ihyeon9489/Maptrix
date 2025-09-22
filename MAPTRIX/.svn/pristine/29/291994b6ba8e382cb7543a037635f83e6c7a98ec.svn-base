@@ -1,0 +1,69 @@
+package kr.or.ddit.user.my.community.mapper;
+
+import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import kr.or.ddit.user.my.community.vo.MyCommunityVO;
+
+/**
+ * 마이페이지 게시판 활동내역 매퍼 인터페이스
+ */
+@Mapper
+public interface MyCommunityMapper {
+    
+    /**
+     * 사용자의 전체 게시판 활동내역을 조회합니다.
+     * 
+     * @param searchParams 검색 조건
+     *        - userId: 사용자 ID
+     *        - activityType: 활동 유형 ("POST", "COMMENT", null)
+     *        - boardType: 게시판 유형 ("FREE", "REVIEW", "NEWS", null)
+     *        - startRow: 시작 행
+     *        - endRow: 종료 행
+     * @return 활동내역 목록
+     */
+    List<MyCommunityVO> selectUserActivityList(Map<String, Object> searchParams);
+    
+    /**
+     * 사용자의 전체 활동내역 수를 조회합니다.
+     * 
+     * @param searchParams 검색 조건
+     *        - userId: 사용자 ID
+     *        - activityType: 활동 유형 ("POST", "COMMENT", null)
+     *        - boardType: 게시판 유형 ("FREE", "REVIEW", "NEWS", null)
+     * @return 전체 활동내역 수
+     */
+    int selectUserActivityCount(Map<String, Object> searchParams);
+    
+    /**
+     * 사용자의 자유게시판 게시글 수를 조회합니다.
+     */
+    int selectFreePostCount(@Param("userId") String userId);
+    
+    /**
+     * 사용자의 자유게시판 댓글 수를 조회합니다.
+     */
+    int selectFreeCommentCount(@Param("userId") String userId);
+    
+    /**
+     * 사용자의 창업후기 게시글 수를 조회합니다.
+     */
+    int selectReviewPostCount(@Param("userId") String userId);
+    
+    /**
+     * 사용자의 창업후기 댓글 수를 조회합니다.
+     */
+    int selectReviewCommentCount(@Param("userId") String userId);
+    
+    /**
+     * 최근 활동내역을 조회합니다.
+     * 
+     * @param userId 사용자 ID
+     * @param limitCount 조회할 최대 개수
+     * @return 최근 활동내역 목록
+     */
+    List<MyCommunityVO> selectRecentUserActivity(@Param("userId") String userId, 
+                                                   @Param("limitCount") int limitCount);
+}

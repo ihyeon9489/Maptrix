@@ -1,0 +1,86 @@
+package kr.or.ddit.community.free.controller;
+
+import java.util.List;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import kr.or.ddit.common.vo.code.CodeBizVO;
+import kr.or.ddit.common.vo.user.UsersVO;
+import kr.or.ddit.community.free.service.ChatMessageService;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.service.CodeBizService;
+import kr.or.ddit.community.free.vo.ChatMessagesVO;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/comm/free")
+@RequiredArgsConstructor
+//커뮤니티의 메인 컨트롤러 
+public class CommunityController {
+
+    private final ChatRoomService chatRoomService;
+    private final ChatMessageService chatMessageService;
+    private final CodeBizService codeBizService;
+
+    @GetMapping("/{bizCodeId}")
+    public String showBoardAndChatPage(
+            @PathVariable String bizCodeId, 
+            @RequestParam(required = false) Integer postId,  // postId 파라미터 추가
+            Model model) {
+        
+        // ▼▼▼ 여기에 유효성 검증 로직 추가 ▼▼▼
+        CodeBizVO bizInfo = codeBizService.getBizInfoByCode(bizCodeId);
+        
+        // 유효하지 않은 bizCodeId일 경우
+        if (bizInfo == null) {
+            log.warn("유효하지 않은 업종 코드 ID 접근 시도: {}", bizCodeId);
+            model.addAttribute("errorMessage", "유효하지 않은 업종 코드입니다.");
+            return "error/404"; // 또는 적절한 오류 페이지
+        }
+        // ▲▲▲ 유효성 검증 로직 끝 ▲▲▲
+
+        model.addAttribute("bizInfo", bizInfo);
+
+        ChatRoomsVO room = chatRoomService.findRoomByBizCode(bizCodeId);
+        if (room == null) {
+            ChatRoomsVO newRoom = new ChatRoomsVO();
+            newRoom.setBizCodeId(bizCodeId);
+            // ... (기존 로직 그대로)
+            if(bizInfo != null) newRoom.setRoomName(bizInfo.getBizName() + " 정보 공유방");
+            else newRoom.setRoomName(bizCodeId + " 정보 공유방");
+            chatRoomService.createRoom(newRoom);
+            room = newRoom;
+        }
+
+        if (room != null && room.getRoomId() > 0) {
+            List<ChatMessagesVO> messageHistory = chatMessageService.getMessageHistory(room.getRoomId());
+            model.addAttribute("room", room);
+            model.addAttribute("messageHistory", messageHistory);
+        } else {
+            model.addAttribute("errorMessage", "채팅방 정보를 가져오는 데 실패했습니다.");
+        }
+        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            // 항상 사용 가능한 uid
+            model.addAttribute("loginUserId", auth.getName());
+
+            // UsersVO도 가능하면 함께
+            Object p = auth.getPrincipal();
+            if (p instanceof UsersVO u) {
+                model.addAttribute("loginUser", u);
+            }
+        }
+        return "comm/free/boardAndChat";
+    }
+}

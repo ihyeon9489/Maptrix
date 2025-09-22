@@ -1,0 +1,145 @@
+package kr.or.ddit.admin.news.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.community.news.service.NewsPostService;
+import kr.or.ddit.community.news.vo.CommNewsPostVO;
+
+@Controller
+@RequestMapping("/admin/news")
+public class AdminNewsController {
+
+    private static final int PAGE_SIZE = 10;
+
+    private final NewsPostService newsBoardService;
+
+    @Autowired
+    public AdminNewsController(NewsPostService newsBoardService) {
+        this.newsBoardService = newsBoardService;
+    }
+
+    // 1) 뉴스 목록
+    @GetMapping
+    public String listNews(
+            @RequestParam(defaultValue = "1") int currentPage,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(defaultValue = "title_content") String searchType,
+            @RequestParam(required = false) String keyword,
+            Model model
+    ) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("startDate", startDate);
+        params.put("endDate", endDate);
+        params.put("searchType", searchType);
+        params.put("keyword", keyword == null ? "" : keyword);
+        int startRow = (currentPage - 1) * PAGE_SIZE + 1;
+        int endRow = currentPage * PAGE_SIZE;
+        params.put("startRow", startRow);
+        params.put("endRow", endRow);
+
+        int total = newsBoardService.getTotalNewsCount(params);
+        List<CommNewsPostVO> content = newsBoardService.getNewsList(params);
+
+        ArticlePage<CommNewsPostVO> articlePage =
+                new ArticlePage<>(total, currentPage, PAGE_SIZE, content, keyword);
+
+        StringBuilder url = new StringBuilder("/admin/board/news");
+        boolean firstParam = true;
+        if (startDate != null) {
+            url.append(firstParam ? "?" : "&").append("startDate=").append(startDate);
+            firstParam = false;
+        }
+        if (endDate != null) {
+            url.append(firstParam ? "?" : "&").append("endDate=").append(endDate);
+            firstParam = false;
+        }
+        url.append(firstParam ? "?" : "&").append("searchType=").append(searchType);
+        url.append("&keyword=").append(keyword == null ? "" : keyword);
+        articlePage.setUrl(url.toString());
+
+        model.addAttribute("articlePage", articlePage);
+        model.addAttribute("startDate", startDate);
+        model.addAttribute("endDate", endDate);
+        model.addAttribute("searchType", searchType);
+        model.addAttribute("keyword", keyword);
+
+        return "admin/board/news/list";
+    }
+
+    // 2) 뉴스 상세
+    @GetMapping("/detail")
+    public String detailNews(@RequestParam("newsId") int newsId, Model model) {
+        CommNewsPostVO newsPost = newsBoardService.getNewsDetail(newsId);
+        model.addAttribute("newsPost", newsPost);
+        return "admin/board/news/detail";
+    }
+
+    // 3) 뉴스 등록 폼
+    @GetMapping("/form")
+    public String insertForm(Model model) {
+        model.addAttribute("newsPost", new CommNewsPostVO());
+        return "admin/board/news/form"; // ← 등록 폼 JSP 경로
+    }
+
+    // 4) 뉴스 등록 처리
+    @PostMapping("/insert")
+    public String insertNews(@ModelAttribute CommNewsPostVO newsPost, RedirectAttributes ra) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication != null && authentication.isAuthenticated()) {
+            String loggedInAdminId = authentication.getName();
+            newsPost.setAdminId(loggedInAdminId); // 로그인된 관리자 ID 저장
+        } else {
+            ra.addFlashAttribute("errorMessage", "로그인 후 다시 시도해주세요.");
+            return "redirect:/login";
+        }
+
+        boolean result = newsBoardService.insertNews(newsPost);
+
+        if (result) {
+            ra.addFlashAttribute("message", "뉴스가 성공적으로 등록되었습니다.");
+            return "redirect:/admin/news";
+        } else {
+            ra.addFlashAttribute("errorMessage", "뉴스 등록에 실패했습니다.");
+            return "redirect:/admin/news/form";
+        }
+    }
+
+    // 5) 뉴스 수정 폼
+    @GetMapping("/update")
+    public String updateForm(@RequestParam("newsId") int newsId, Model model) {
+        CommNewsPostVO newsPost = newsBoardService.getNewsDetail(newsId);
+        model.addAttribute("newsPost", newsPost);
+        return "admin/board/news/update";
+    }
+
+    // 6) 뉴스 수정 처리
+    @PostMapping("/news/update")
+    public String updateNews(@ModelAttribute CommNewsPostVO newsPost) {
+        newsBoardService.updateNews(newsPost);
+        return "redirect:/admin/news/detail?newsId=" + newsPost.getNewsId();
+    }
+
+    // 7) 뉴스 삭제 처리
+    @PostMapping("/news/delete")
+    public String deleteNews(@RequestParam("newsId") int newsId) {
+        newsBoardService.deleteNews(newsId);
+        return "redirect:/admin/news";
+    }
+}

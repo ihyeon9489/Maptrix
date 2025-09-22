@@ -1,0 +1,69 @@
+package kr.or.ddit.user.my.dlhistory.service.impl;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.user.my.dlhistory.mapper.UserDlHistoryMapper;
+import kr.or.ddit.user.my.dlhistory.service.UserDlHistoryService;
+import kr.or.ddit.user.my.dlhistory.vo.UserDlHistoryVO;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class UserDlHistoryServiceImpl implements UserDlHistoryService {
+
+    private final UserDlHistoryMapper userDlHistoryMapper;
+
+    /**
+     * [수정] 특정 사용자의 이력 목록을 페이징 처리하여 조회합니다.
+     * @param userId 이력을 조회할 사용자 ID
+     * @param currentPage 요청된 현재 페이지 번호
+     * @return 페이징 정보와 데이터가 포함된 ArticlePage 객체
+     */
+    @Override
+    public ArticlePage<UserDlHistoryVO> getHistoryListByUserId(String userId, int currentPage) {
+        // 1. Mapper를 호출하여 해당 사용자의 전체 이력 수를 가져옵니다.
+        int total = userDlHistoryMapper.selectTotalCountByUserId(userId);
+
+        // 2. 한 페이지에 보여줄 데이터 수를 정의합니다. (예: 10개)
+        int size = 10;
+
+        // 3. 페이징된 데이터를 가져오기 위한 파라미터를 Map에 담습니다.
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", userId);
+        map.put("startRow", (currentPage - 1) * size + 1);
+        map.put("endRow", currentPage * size);
+
+        // 4. Mapper를 호출하여 현재 페이지에 해당하는 목록 데이터를 가져옵니다.
+        List<UserDlHistoryVO> content = userDlHistoryMapper.selectHistoryListByUserId(map);
+
+        // 5. 전체 수, 현재 페이지, 사이즈, 목록 데이터를 사용하여 ArticlePage 객체를 생성하고 반환합니다.
+        // 검색어(keyword)는 사용하지 않으므로 null을 전달합니다.
+        return new ArticlePage<>(total, currentPage, size, content, null);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int createHistory(UserDlHistoryVO userDlHistoryVO) {
+        return userDlHistoryMapper.insertHistory(userDlHistoryVO);
+    }
+    
+    @Override
+    public UserDlHistoryVO getHistoryByFileGroupNo(Long fileGroupNo) {
+        return userDlHistoryMapper.getHistoryByFileGroupNo(fileGroupNo);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public UserDlHistoryVO getHistoryById(Long historyId) {
+        return userDlHistoryMapper.getHistoryById(historyId);
+    }
+}

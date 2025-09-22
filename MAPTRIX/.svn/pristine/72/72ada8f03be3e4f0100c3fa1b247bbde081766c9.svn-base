@@ -1,0 +1,203 @@
+package kr.or.ddit.user.my.community.service.impl;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.community.free.mapper.FreeCommentMapper;
+import kr.or.ddit.community.free.mapper.FreePostMapper;
+import kr.or.ddit.community.free.vo.CommFreeCommentVO;
+import kr.or.ddit.community.free.vo.CommFreePostVO;
+import kr.or.ddit.community.news.mapper.NewsPostMapper;
+import kr.or.ddit.community.review.mapper.ReviewCommentMapper;
+import kr.or.ddit.community.review.mapper.ReviewPostMapper;
+import kr.or.ddit.user.my.community.mapper.MypageMapper;
+import kr.or.ddit.user.my.community.service.MypageService;
+import kr.or.ddit.user.my.community.vo.MyActivityVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class MypageServiceImpl implements MypageService {
+
+    private final FreePostMapper freePostMapper;
+    private final MypageMapper mypageMapper;
+    private final FreeCommentMapper freeCommentMapper;
+    private final ReviewPostMapper reviewPostMapper;
+    private final ReviewCommentMapper reviewCommentMapper;
+    // 뉴스 Mapper도 있다면 여기에 추가하세요.
+    private final NewsPostMapper newsPostMapper;
+    
+    /**
+     * 특정 업종의 게시글 목록을 페이징 및 검색 조건에 맞춰 조회합니다.
+     */
+    @Override
+    public List<CommFreePostVO> getPostsByBizCode(String bizCodeId, int currentPage, int size, String keyword) {
+        log.info("getPostsByBizCode() 실행 - bizCodeId: {}, currentPage: {}, keyword: {}", bizCodeId, currentPage, keyword);
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", bizCodeId);//로그인 아이디
+        map.put("keyword", keyword);
+        map.put("startRow", (currentPage - 1) * size + 1);
+        map.put("endRow", currentPage * size);
+        return mypageMapper.selectPostsByBizCode(map);
+    }
+    
+    /**
+     * 특정 업종의 전체 게시글 수를 검색 조건에 맞춰 조회합니다.
+     */
+    @Override
+    public int getPostCountByBizCode(String bizCodeId, String keyword) {
+        log.info("getPostCountByBizCode() 실행 - bizCodeId: {}, keyword: {}", bizCodeId, keyword);
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", bizCodeId);//******* 로그인 아이디
+        map.put("keyword", keyword);
+        return mypageMapper.countPostsByBizCode(map);
+    }
+
+    @Override
+    public Map<String, Integer> getActivitySummary(String userId) {
+        Map<String, Integer> summary = new HashMap<>();
+
+        // 총 게시글 수
+        int totalPosts = freePostMapper.countPostsByUserId(userId) + reviewPostMapper.countPostsByUserId(userId);
+        summary.put("totalPosts", totalPosts);
+        
+        // 총 댓글 수
+        int totalComments = freeCommentMapper.countCommentsByUserId(userId) + reviewCommentMapper.countCommentsByUserId(userId);
+        summary.put("totalComments", totalComments);
+
+        // 총 활동 수
+        summary.put("totalActivities", totalPosts + totalComments);
+
+        return summary;
+    }
+
+    @Override
+    public ArticlePage<MyActivityVO> getActivityList(String userId, int currentPage, int size, String activityType) {
+        List<MyActivityVO> allActivities = new ArrayList<>();
+
+        // 활동 유형에 따라 조건부 조회
+        if (activityType == null || "게시글".equals(activityType)) {
+        	// 자유게시판 게시글
+        	freePostMapper.selectPostsByUserId(Map.of("userId", userId)).forEach(p -> {
+        	    MyActivityVO activity = new MyActivityVO();
+                activity.setActivityType("게시글");
+                activity.setBoardType("자유게시판");
+                activity.setTitle(p.getTitle());
+                activity.setCreatedAt(p.getCreatedAt());
+
+                // ▼▼▼ 이 부분을 수정합니다. ▼▼▼
+                String bizCodeId = p.getBizCodeId();
+                if (bizCodeId != null && !bizCodeId.isEmpty()) {
+                    activity.setUrl("/comm/free/" + bizCodeId + "?postId=" + p.getPostId());
+                } else {
+                    // bizCodeId가 없는 경우 (null)
+                    activity.setUrl("/comm/free/list?postId=" + p.getPostId());
+                }
+                allActivities.add(activity);
+                // ▲▲▲ 수정 끝 ▲▲▲
+            });
+            // 후기게시판 게시글
+            reviewPostMapper.selectPostsByUserId(userId).forEach(p -> {
+                MyActivityVO activity = new MyActivityVO();
+                activity.setActivityType("게시글");
+                activity.setBoardType("후기게시판");
+                activity.setTitle(p.getTitle());
+                activity.setCreatedAt(p.getCreatedAt());
+                activity.setUrl("/comm/review/detail?postId=" + p.getPostId());
+                allActivities.add(activity);
+            });
+        }
+
+        if (activityType == null || "댓글".equals(activityType)) {
+            // 자유게시판 댓글
+            freeCommentMapper.selectCommentsByUserId(userId).forEach(c -> {
+                MyActivityVO activity = new MyActivityVO();
+                activity.setActivityType("댓글");
+                activity.setBoardType("자유게시판");
+                activity.setTitle(c.getContent());
+                activity.setCreatedAt(c.getCreatedAt());
+                // 댓글이 속한 게시글로 이동 (해당 URL은 게시글의 상세 페이지 URL을 반환해야 합니다)
+                activity.setUrl("/comm/free/detail?postId=" + c.getPostId());
+                allActivities.add(activity);
+            });
+            // 후기게시판 댓글
+            reviewCommentMapper.selectCommentsByUserId(userId).forEach(c -> {
+                MyActivityVO activity = new MyActivityVO();
+                activity.setActivityType("댓글");
+                activity.setBoardType("후기게시판");
+                activity.setTitle(c.getContent());
+                activity.setCreatedAt(c.getCreatedAt());
+                activity.setUrl("/comm/review/detail?postId=" + c.getPostId() + "#comment-" + c.getCommentId());
+                allActivities.add(activity);
+            });
+        }
+
+        // 2. 전체 활동을 최신순으로 정렬
+        allActivities.sort(Comparator.comparing(MyActivityVO::getCreatedAt).reversed());
+        
+        // 3. 수동 페이징 처리
+        int total = allActivities.size();
+        int start = (currentPage - 1) * size;
+        int end = Math.min(start + size, total);
+        List<MyActivityVO> pagedActivities = (start > total) ? Collections.emptyList() : allActivities.subList(start, end);
+        
+        // rnum 설정 (화면에 보여줄 번호)
+        for(int i=0; i < pagedActivities.size(); i++) {
+            pagedActivities.get(i).setRnum(total - (start + i));
+        }
+
+        return new ArticlePage<>(total, currentPage, size, pagedActivities, "", "");
+    }
+    
+    /**
+     * [추가] 사용자의 게시글 수를 조회합니다.
+     */
+    @Override
+    public int getPostCount(String userId) {
+        // MypageMapper를 사용하여 사용자의 게시글 수를 조회합니다.
+        return mypageMapper.countPostsByUserId(userId);
+    }
+    
+    /**
+     * [추가] 사용자의 댓글 수를 조회합니다.
+     */
+    @Override
+    public int getCommentCount(String userId) {
+        // MypageMapper를 사용하여 사용자의 댓글 수를 조회합니다.
+        return mypageMapper.countCommentsByUserId(userId);
+    }
+    /**
+     * ⭐⭐ [추가] 사용자가 작성한 게시글 목록을 페이징하여 조회합니다. ⭐⭐
+     */
+    @Override
+    public List<CommFreePostVO> getMyPosts(String userId, int currentPage, int size) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("userId", userId);
+        params.put("startRow", (currentPage - 1) * size + 1);
+        params.put("endRow", currentPage * size);
+        return mypageMapper.selectPostsByUserId(params);
+    }
+
+    /**
+     * ⭐⭐ [추가] 사용자가 작성한 댓글 목록을 페이징하여 조회합니다. ⭐⭐
+     */
+    @Override
+    public List<CommFreeCommentVO> getMyComments(String userId, int currentPage, int size) {
+        // ⭐⭐ MypageMapper에 페이징을 위한 메서드가 없으므로, 모든 댓글을 조회 후 수동 페이징 처리합니다. ⭐⭐
+        List<CommFreeCommentVO> allComments = mypageMapper.selectCommentsByUserId(userId);
+        
+        int start = (currentPage - 1) * size;
+        int end = Math.min(start + size, allComments.size());
+        
+        return (start > allComments.size()) ? Collections.emptyList() : allComments.subList(start, end);
+    }
+}

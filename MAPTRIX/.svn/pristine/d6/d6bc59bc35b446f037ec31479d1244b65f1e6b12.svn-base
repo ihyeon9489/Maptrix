@@ -1,0 +1,112 @@
+package kr.or.ddit.admin.stats.user.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import kr.or.ddit.admin.stats.user.mapper.UserStatsMapper;
+import kr.or.ddit.admin.stats.user.vo.DailySignupVO;
+import kr.or.ddit.admin.stats.user.vo.ModuleDailyCountVO;
+import kr.or.ddit.admin.stats.user.vo.UserStatsSummaryVO;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("api/admin/stats/users")
+public class UserStatsApiController {
+
+    private final UserStatsMapper mapper;
+
+    @GetMapping("/summary")
+    public UserStatsSummaryVO summary(@RequestParam String from, @RequestParam String to) {
+        return mapper.selectKpiSummary(from, to);
+    }
+
+    @GetMapping("/daily-modules")
+    public List<ModuleDailyCountVO> dailyModules(@RequestParam String from, @RequestParam String to) {
+        return mapper.selectModuleDailyCounts(from, to);
+    }
+
+    @GetMapping("/daily-signups")
+    public List<DailySignupVO> dailySignups(@RequestParam String from, @RequestParam String to) {
+        return mapper.selectDailySignups(from, to);
+    }
+    
+    @GetMapping("/all-data")
+    public ResponseEntity<Map<String, Object>> getAllData(
+            @RequestParam String from,
+            @RequestParam String to) {
+
+        // 실제로는 각 Service와 Mapper를 호출하여 이 구조에 맞게 데이터를 채워야 합니다.
+        // 우선 화면이 정상적으로 뜨는지 확인하기 위해 아래 가상 데이터를 그대로 사용합니다.
+        Map<String, Object> response = new HashMap<>();
+
+        // 1. 주요 지표 (kpiSummary)
+        response.put("kpiSummary", List.of(
+                Map.of("title", "월간 활성 사용자 (MAU)", "value", "12,345", "change", "+5.2%", "status", "success"),
+                Map.of("title", "신규 가입자 수", "value", "1,234", "change", "-1.8%", "status", "danger"),
+                Map.of("title", "탈퇴 사용자 수", "value", "89", "change", "-10%", "status", "success"),
+                Map.of("title", "고착도 (DAU/MAU)", "value", "45.1%", "change", "+2.1%p", "status", "success"),
+                Map.of("title", "7일 리텐션 (D7)", "value", "15.7%", "change", "+0.5%p", "status", "success"),
+                Map.of("title", "30일 리텐션 (D30)", "value", "8.2%", "change", "-0.2%p", "status", "danger"),
+                Map.of("title", "90일 리텐션 (D90)", "value", "4.5%", "change", "+0.1%p", "status", "success"),
+                Map.of("title", "평균 세션 유지시간", "value", "5분 32초", "change", "+12초", "status", "success", "small", true)
+        ));
+
+        // 2. 핵심 기능 요약 (analysis, openapi, design)
+        response.put("analysis", Map.of("simple", 18500, "detailed", 4200));
+        response.put("openapi", Map.of("population", 1200, "business", 850, "employee", 700, "creditcard", 1500, "household", 950, "housing", 900));
+        response.put("design", Map.of("save", 120, "clone", 45, "delete", 15));
+        
+        // 3. 커뮤니티 요약 (community)
+        Map<String, Object> communityData = new HashMap<>();
+        communityData.put("free", Map.of("post", Map.of("c",50, "u",30, "d",10), "comment", Map.of("c",200, "u",40, "d",20)));
+        communityData.put("review", Map.of("post", Map.of("c",25, "u",15, "d",5), "comment", Map.of("c",100, "u",20, "d",10)));
+        communityData.put("show", Map.of("post", Map.of("c",40, "u",20, "d",8), "comment", Map.of("c",150, "u",30, "d",15)));
+        response.put("community", communityData);
+        
+        // 4. 사용자 참여 지표 (engagement)
+        response.put("engagement", Map.of(
+            "stampAvg", 5.6,
+            "pointTrendLabels", List.of("8/16", "8/17", "8/18", "8/19", "8/20", "8/21", "8/22"),
+            "pointTrendData", List.of(120, 150, 130, 180, 200, 170, 220)
+        ));
+
+        // 5. 상세 테이블용 데이터 (detailedUsage)
+        Map<String, Object> detailedUsageData = new HashMap<>();
+        Map<String, Object> analysisDetail = new HashMap<>();
+        analysisDetail.put("simpleAction", 18500);
+        analysisDetail.put("detailedAction", 4200);
+        analysisDetail.put("detailedStart", 5000);
+        analysisDetail.put("completionRate", 84.0);
+        detailedUsageData.put("analysis", analysisDetail);
+        detailedUsageData.put("community", communityData);
+        Map<String, Object> apiDetail = new HashMap<>();
+        apiDetail.put("apply", 50);
+        apiDetail.put("approve", 45);
+        apiDetail.put("reject", 5);
+        apiDetail.put("successCalls", 1520100);
+        apiDetail.put("failCalls", 3040);
+        apiDetail.put("successRate", 99.8);
+        detailedUsageData.put("api", apiDetail);
+        detailedUsageData.put("design", response.get("design"));
+        Map<String, Object> stampDetail = new HashMap<>();
+        stampDetail.put("stampAvg", 5.6);
+        stampDetail.put("totalStamps", 12500);
+        stampDetail.put("participants", 2230);
+        detailedUsageData.put("stamp", stampDetail);
+        Map<String, Object> pointDetail = new HashMap<>();
+        pointDetail.put("totalSettlements", 1150);
+        detailedUsageData.put("point", pointDetail);
+        response.put("detailedUsage", detailedUsageData);
+
+        return ResponseEntity.ok(response);
+    }
+    
+}

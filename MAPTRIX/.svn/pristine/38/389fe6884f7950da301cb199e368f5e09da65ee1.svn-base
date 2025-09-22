@@ -1,0 +1,64 @@
+package kr.or.ddit.notification.service.impl;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service; // [추가] @Service 어노테이션 import
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import kr.or.ddit.notification.mapper.NotificationMapper;
+import kr.or.ddit.notification.server.NotificationEndpoint;
+import kr.or.ddit.notification.service.NotificationService;
+import kr.or.ddit.notification.vo.UserNotifiedVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Service // [추가] 스프링 서비스 Bean으로 등록
+@RequiredArgsConstructor // [추가] final 필드 생성자 자동 생성
+public class NotificationServiceImpl implements NotificationService {
+
+    private final NotificationMapper notificationMapper;
+    private final ObjectMapper objectMapper; // JSON 변환을 위해 Bean으로 등록되어 있어야 합니다.
+
+    @Override
+    public void createNotification(UserNotifiedVO notificationVO) {
+        // 1. DB에 알림 정보를 저장합니다.
+        notificationMapper.insertNotification(notificationVO);
+        log.info("새로운 알림이 DB에 저장되었습니다. userId: {}", notificationVO.getUserId());
+
+        // 2. 실시간 알림을 보냅니다.
+        try {
+            // 클라이언트에게 새로운 알림이 도착했음을 알리는 payload를 만듭니다.
+            Map<String, Object> payload = Map.of(
+                "type", "NEW_NOTIFICATION",
+                "notification", notificationVO // 새로 생성된 알림 객체 자체를 전달
+            );
+            
+            String jsonMessage = objectMapper.writeValueAsString(payload);
+            
+            // NotificationEndpoint의 static 메소드를 호출하여 특정 사용자에게 메시지를 보냅니다.
+            NotificationEndpoint.sendMessage(notificationVO.getUserId(), jsonMessage);
+
+        } catch (JsonProcessingException e) {
+            log.error("알림 객체 JSON 변환 또는 전송 실패", e);
+        }
+    }
+
+    @Override
+    public List<UserNotifiedVO> getNotificationsByUserId(String userId) {
+        return notificationMapper.selectNotificationsByUserId(userId);
+    }
+
+    @Override
+    public int countUnreadNotifications(String userId) {
+        return notificationMapper.countUnreadNotificationsByUserId(userId);
+    }
+
+    @Override
+    public void markAllAsRead(String userId) {
+        notificationMapper.markAllAsReadByUserId(userId);
+    }
+}

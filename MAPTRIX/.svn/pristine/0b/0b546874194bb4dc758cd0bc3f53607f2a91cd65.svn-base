@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+ "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="kr.or.ddit.community.free.mapper.ChatMapper">
+
+    <!-- 채팅방 생성 (Oracle: 시퀀스 + SYSTIMESTAMP + selectKey) -->
+    <insert id="insertRoom"
+            parameterType="kr.or.ddit.community.free.vo.ChatRoomsVO">
+        <!-- 시퀀스로 ROOM_ID 생성 -->
+        <selectKey keyProperty="roomId" resultType="int" order="BEFORE">
+            SELECT SEQ_CHAT_ROOMS_ID.NEXTVAL FROM DUAL
+        </selectKey>
+
+        INSERT INTO CHAT_ROOMS (
+            ROOM_ID, BIZ_CODE_ID, ROOM_NAME, CREATED_AT, CAPACITY
+        ) VALUES (
+            #{roomId},
+            #{bizCodeId},
+            #{roomName},
+            SYSTIMESTAMP,
+            #{capacity}
+        )
+    </insert>
+
+    <!-- 채팅방 조회 -->
+    <select id="selectRoomByBizCode"
+            parameterType="string"
+            resultType="kr.or.ddit.community.free.vo.ChatRoomsVO">
+        SELECT ROOM_ID, BIZ_CODE_ID, ROOM_NAME, CREATED_AT, CAPACITY
+        FROM CHAT_ROOMS
+        WHERE BIZ_CODE_ID = #{bizCodeId}
+    </select>
+
+    <!-- 채팅 메시지 저장 (Oracle: 시퀀스 + SYSTIMESTAMP + selectKey) -->
+    <insert id="insertMessage"
+            parameterType="kr.or.ddit.community.free.vo.ChatMessagesVO">
+        <!-- 시퀀스로 MSG_ID 생성 -->
+        <selectKey keyProperty="msgId" resultType="int" order="BEFORE">
+            SELECT SEQ_CHAT_MESSAGES_ID.NEXTVAL FROM DUAL
+        </selectKey>
+
+        INSERT INTO CHAT_MESSAGES (
+            MSG_ID, ROOM_ID, SENDER_ID, CONTENT, SENT_AT
+        ) VALUES (
+            #{msgId},
+            #{roomId},
+            #{senderId},
+            #{content},
+            SYSTIMESTAMP
+        )
+    </insert>
+
+    <!-- 특정 방 메시지 목록 -->
+    <select id="selectMessagesByRoomId"
+            parameterType="int"
+            resultType="kr.or.ddit.community.free.vo.ChatMessagesVO">
+        SELECT MSG_ID, ROOM_ID, SENDER_ID, CONTENT, SENT_AT
+        FROM CHAT_MESSAGES
+        WHERE ROOM_ID = #{roomId}
+        ORDER BY SENT_AT ASC
+    </select>
+
+</mapper>

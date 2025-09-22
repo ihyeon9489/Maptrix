@@ -1,0 +1,80 @@
+package kr.or.ddit.common.config.jwt;
+
+import java.io.IOException;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+public class JWTAuthorizationFilter extends OncePerRequestFilter {
+    private final TokenProvider tokenProvider;
+    
+    // SecurityContext를 세션에 저장하기 위한 Repository 객체 추가
+    private final SecurityContextRepository securityContextRepository = 
+        new HttpSessionSecurityContextRepository();
+
+    public JWTAuthorizationFilter(TokenProvider tokenProvider) {
+        this.tokenProvider = tokenProvider;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest req,
+                                    HttpServletResponse res,
+                                    FilterChain chain)
+        throws IOException, ServletException {
+
+        String path = req.getRequestURI();
+        if (path.startsWith("/ws/") || "/login".equals(path)) {
+            log.debug("JWT filter skipped for path: {}", path);
+            chain.doFilter(req, res);
+            return;
+        }
+
+        String accessToken = null;
+        Cookie[] cookies = req.getCookies();
+
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("accessToken".equals(cookie.getName())) {
+                    accessToken = cookie.getValue();
+                }
+            }
+        }
+
+        if (accessToken != null) {
+            log.debug("Access Token Found. Validating...");
+            if (tokenProvider.validate(accessToken)) {
+                log.info("Access Token is VALID. Setting authentication.");
+                Authentication auth = tokenProvider.getAuthentication(accessToken);
+
+                // ★★★★★ [핵심 수정] 인증 성공 시, SecurityContext를 생성하여 HttpSession에 강제로 즉시 저장 ★★★★★
+                SecurityContext context = SecurityContextHolder.createEmptyContext();
+                context.setAuthentication(auth);
+                SecurityContextHolder.setContext(context);
+                
+                // SecurityContextRepository를 사용하여 현재 요청과 응답에 대해 SecurityContext를 저장합니다.
+                // 이 라인이 실행되면 HttpSession에 인증 정보가 즉시 기록됩니다.
+                securityContextRepository.saveContext(context, req, res);
+                // ★★★★★ 여기까지 수정 ★★★★★
+
+            } else {
+                log.warn("Access Token is INVALID or expired.");
+            }
+        } else {
+            log.debug("No accessToken cookie found.");
+        }
+
+        chain.doFilter(req, res);
+    }
+}

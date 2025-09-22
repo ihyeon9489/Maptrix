@@ -1,0 +1,34 @@
+package kr.or.ddit.attraction.apply.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/attraction/apply-stamp")
+public class StampApplyViewController {
+
+	@GetMapping
+	public String applyStampView() {
+		return "attraction/apply-stamp/applyForm";
+	}
+
+	@GetMapping("/intro")
+	public String intro() {
+		return "attraction/apply-stamp/intro";
+	}
+
+	@GetMapping("/policy")
+	public String policy() {
+		return "attraction/apply-stamp/policy";
+	}
+
+	@GetMapping("/privacy")
+	public String privacy() {
+		return "attraction/apply-stamp/privacy";
+
+	}
+}

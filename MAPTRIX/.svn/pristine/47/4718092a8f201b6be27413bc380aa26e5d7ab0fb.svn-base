@@ -1,0 +1,58 @@
+package kr.or.ddit.user.my.community.service;
+
+import java.util.List;
+import java.util.Map;
+
+import kr.or.ddit.user.my.community.vo.MyCommunityVO;
+
+/**
+ * 마이페이지 게시판 활동내역 관련 서비스 인터페이스
+ */
+public interface MyCommunityService {
+    
+    /**
+     * 사용자의 전체 게시판 활동내역을 조회합니다.
+     * 게시글과 댓글을 통합하여 최신순으로 정렬하여 반환합니다.
+     * 
+     * @param userId 조회할 사용자 ID
+     * @param currentPage 현재 페이지
+     * @param pageSize 페이지당 조회 수
+     * @param activityType 활동 유형 필터 (null: 전체, "POST": 게시글만, "COMMENT": 댓글만)
+     * @param boardType 게시판 유형 필터 (null: 전체, "FREE": 자유게시판, "REVIEW": 창업후기, "NEWS": 뉴스)
+     * @return 활동내역 목록
+     */
+    List<MyCommunityVO> getUserActivityList(String userId, int currentPage, int pageSize, 
+                                              String activityType, String boardType);
+    
+    /**
+     * 사용자의 전체 활동내역 수를 조회합니다. (페이징을 위한 총 개수)
+     * 
+     * @param userId 조회할 사용자 ID
+     * @param activityType 활동 유형 필터 (null: 전체, "POST": 게시글만, "COMMENT": 댓글만)
+     * @param boardType 게시판 유형 필터 (null: 전체, "FREE": 자유게시판, "REVIEW": 창업후기, "NEWS": 뉴스)
+     * @return 전체 활동내역 수
+     */
+    int getUserActivityCount(String userId, String activityType, String boardType);
+    
+    /**
+     * 사용자의 게시판별 활동 통계를 조회합니다.
+     * 
+     * @param userId 조회할 사용자 ID
+     * @return 게시판별 통계 정보 (Map<String, Integer>)
+     *         - "freePostCount": 자유게시판 게시글 수
+     *         - "freeCommentCount": 자유게시판 댓글 수
+     *         - "reviewPostCount": 창업후기 게시글 수
+     *         - "reviewCommentCount": 창업후기 댓글 수
+     *         - "newsCommentCount": 뉴스 댓글 수 (뉴스는 관리자만 작성)
+     */
+    Map<String, Integer> getUserActivityStatistics(String userId);
+    
+    /**
+     * 최근 활동내역을 조회합니다. (대시보드용)
+     * 
+     * @param userId 조회할 사용자 ID
+     * @param limit 조회할 최대 개수
+     * @return 최근 활동내역 목록
+     */
+    List<MyCommunityVO> getRecentUserActivity(String userId, int limit);
+}

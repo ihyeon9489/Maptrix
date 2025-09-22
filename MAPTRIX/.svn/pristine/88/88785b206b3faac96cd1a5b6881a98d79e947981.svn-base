@@ -1,0 +1,22 @@
+package kr.or.ddit.community.free.service.impl;
+
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.community.free.mapper.ChatRoomMapper;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor // final 필드에 대한 생성자를 만들어줍니다.
+public class ChatRoomServiceImpl implements ChatRoomService {
+	
+	private final ChatRoomMapper chatRoomMapper; // @Autowired 대신 생성자 주입 방식 추천
+
+	@Override
+	public ChatRoomsVO findRoomByBizCode(String bizCodeId) {
+		
+		return chatRoomMapper.selectRoomByBizCode(bizCodeId);
+	}
+	
+}

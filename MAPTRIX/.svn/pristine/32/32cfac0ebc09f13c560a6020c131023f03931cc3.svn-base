@@ -1,0 +1,37 @@
+package kr.or.ddit.user.my.nthistory.controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.common.vo.code.CodeBizVO;
+import kr.or.ddit.common.vo.user.UsersVO;
+import kr.or.ddit.community.free.service.ChatMessageService;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.service.CodeBizService;
+import kr.or.ddit.community.free.vo.ChatMessagesVO;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import kr.or.ddit.user.my.community.service.MypageService;
+import kr.or.ddit.user.my.community.vo.MyActivityVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/my/nt")
+public class NoticedHistoryController {
+
+	//정렬 날짜순 할 수 있또록하고, 날짜별 검색가능하도록
+	//페이징처리 당연
+	
+	//jsp는 my/noticedHistory/ntHistory
+}

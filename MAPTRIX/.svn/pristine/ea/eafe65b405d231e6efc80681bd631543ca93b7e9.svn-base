@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.user.my.community.mapper.MyCommunityMapper">
+
+    <resultMap id="myCommunityResultMap" type="kr.or.ddit.user.my.community.vo.MyCommunityVO">
+        <result property="activityType" column="ACTIVITY_TYPE"/>
+        <result property="boardType" column="BOARD_TYPE"/>
+        <result property="boardName" column="BOARD_NAME"/>
+        <result property="targetId" column="TARGET_ID"/>
+        <result property="postId" column="POST_ID"/>
+        <result property="title" column="TITLE"/>
+        <result property="content" column="CONTENT"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="viewCount" column="VIEW_COUNT"/>
+        <result property="isDeleted" column="IS_DELETED"/>
+        <result property="parentId" column="PARENT_ID"/>
+        <result property="depth" column="DEPTH"/>
+        <result property="catCodeId" column="CAT_CODE_ID"/>
+        <result property="catCodeName" column="CAT_CODE_NAME"/>
+        <result property="bizCodeId" column="BIZ_CODE_ID"/>
+    </resultMap>
+
+    <sql id="activityWhereClause">
+        <where>
+            A.USER_ID = #{userId}
+            AND A.IS_DELETED = 'N'
+            <if test="activityType != null and activityType == 'POST'">
+                AND A.ACTIVITY_TYPE = 'POST'
+            </if>
+            <if test="activityType != null and activityType == 'COMMENT'">
+                AND A.ACTIVITY_TYPE = 'COMMENT'
+            </if>
+            <if test="boardType != null">
+                AND A.BOARD_TYPE = #{boardType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectUserActivityList" resultMap="myCommunityResultMap">
+	    WITH MY_ACTIVITY AS (
+	        SELECT
+	            'POST' AS ACTIVITY_TYPE,
+	            'FREE' AS BOARD_TYPE,
+	            '자유게시판' AS BOARD_NAME,
+	            A.POST_ID AS TARGET_ID,
+	            A.POST_ID,
+	            A.TITLE,
+	            TO_CHAR(A.CONTENT) AS CONTENT, A.CREATED_AT,
+	            A.UPDATED_AT,
+	            A.VIEW_COUNT,
+	            A.IS_DELETED,
+	            NULL AS PARENT_ID,
+	            NULL AS DEPTH,
+	            A.CAT_CODE_ID,
+	            NULL AS CAT_CODE_NAME,
+	            NULL AS BIZ_CODE_ID,  A.USER_ID
+	        FROM COMM_FREE_POST A
+	        WHERE A.USER_ID = #{userId} AND A.IS_DELETED = 'N'
+	        UNION ALL
+	        SELECT
+	            'POST' AS ACTIVITY_TYPE,
+	            'REVIEW' AS BOARD_TYPE,
+	            '창업후기' AS BOARD_NAME,
+	            A.POST_ID AS TARGET_ID,
+	            A.POST_ID,
+	            A.TITLE,
+	            TO_CHAR(A.CONTENT) AS CONTENT, A.CREATED_AT,
+	            A.UPDATED_AT,
+	            A.VIEW_COUNT,
+	            A.IS_DELETED,
+	            NULL AS PARENT_ID,
+	            NULL AS DEPTH,
+	            A.CAT_CODE_ID,
+	            NULL AS CAT_CODE_NAME,
+	            NULL AS BIZ_CODE_ID,
+	            A.USER_ID
+	        FROM COMM_REVIEW_POST A
+	        WHERE A.USER_ID = #{userId} AND A.IS_DELETED = 'N'
+	        UNION ALL
+	        SELECT
+	            'COMMENT' AS ACTIVITY_TYPE,
+	            'FREE' AS BOARD_TYPE,
+	            '자유게시판' AS BOARD_NAME,
+	            A.COMMENT_ID AS TARGET_ID,
+	            A.POST_ID,
+	            B.TITLE,
+	            TO_CHAR(A.CONTENT) AS CONTENT, A.CREATED_AT,
+	            A.UPDATED_AT,
+	            NULL AS VIEW_COUNT,
+	            A.IS_DELETED,
+	            A.PARENT_ID,
+	            A.DEPTH,
+	            NULL AS CAT_CODE_ID,
+	            NULL AS CAT_CODE_NAME,
+	            NULL AS BIZ_CODE_ID,
+	            A.USER_ID
+	        FROM COMM_FREE_COMMENT A
+	        JOIN COMM_FREE_POST B ON A.POST_ID = B.POST_ID
+	        WHERE A.USER_ID = #{userId} AND A.IS_DELETED = 'N'
+	        UNION ALL
+	        SELECT
+	            'COMMENT' AS ACTIVITY_TYPE,
+	            'REVIEW' AS BOARD_TYPE,
+	            '창업후기' AS BOARD_NAME,
+	            A.COMMENT_ID AS TARGET_ID,
+	            A.POST_ID,
+	            B.TITLE,
+	            TO_CHAR(A.CONTENT) AS CONTENT, A.CREATED_AT,
+	            A.UPDATED_AT,
+	            NULL AS VIEW_COUNT,
+	            A.IS_DELETED,
+	            A.PARENT_ID,
+	            A.DEPTH,
+	            NULL AS CAT_CODE_ID,
+	            NULL AS CAT_CODE_NAME,
+	            NULL AS BIZ_CODE_ID,
+	            A.USER_ID
+	        FROM COMM_REVIEW_COMMENT A
+	        JOIN COMM_REVIEW_POST B ON A.POST_ID = B.POST_ID
+	        WHERE A.USER_ID = #{userId} AND A.IS_DELETED = 'N'
+	    )
+	    SELECT
+	        *
+	    FROM (
+	        SELECT
+	            ROWNUM AS RNUM,
+	            A.*
+	        FROM MY_ACTIVITY A
+	        <include refid="activityWhereClause" />
+	        ORDER BY A.CREATED_AT DESC
+	    )
+	    WHERE RNUM BETWEEN #{startRow} AND #{endRow}
+	</select>
+    
+    <select id="selectUserActivityCount" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT 'POST' AS ACTIVITY_TYPE, 'FREE' AS BOARD_TYPE, POST_ID AS TARGET_ID, USER_ID, IS_DELETED FROM COMM_FREE_POST WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT 'POST' AS ACTIVITY_TYPE, 'REVIEW' AS BOARD_TYPE, POST_ID AS TARGET_ID, USER_ID, IS_DELETED FROM COMM_REVIEW_POST WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT 'COMMENT' AS ACTIVITY_TYPE, 'FREE' AS BOARD_TYPE, COMMENT_ID AS TARGET_ID, USER_ID, IS_DELETED FROM COMM_FREE_COMMENT WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT 'COMMENT' AS ACTIVITY_TYPE, 'REVIEW' AS BOARD_TYPE, COMMENT_ID AS TARGET_ID, USER_ID, IS_DELETED FROM COMM_REVIEW_COMMENT WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+        ) A
+        <include refid="activityWhereClause" />
+    </select>
+
+    <select id="selectFreePostCount" resultType="int">
+        SELECT COUNT(*) FROM COMM_FREE_POST WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+    <select id="selectFreeCommentCount" resultType="int">
+        SELECT COUNT(*) FROM COMM_FREE_COMMENT WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+    <select id="selectReviewPostCount" resultType="int">
+        SELECT COUNT(*) FROM COMM_REVIEW_POST WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+    <select id="selectReviewCommentCount" resultType="int">
+        SELECT COUNT(*) FROM COMM_REVIEW_COMMENT WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+
+    <select id="selectRecentUserActivity" resultMap="myCommunityResultMap">
+        WITH RECENT_ACTIVITY AS (
+            SELECT
+                'POST' AS ACTIVITY_TYPE, 'FREE' AS BOARD_TYPE, '자유게시판' AS BOARD_NAME, POST_ID AS TARGET_ID, POST_ID, TITLE, CONTENT, CREATED_AT, UPDATED_AT, VIEW_COUNT, IS_DELETED, NULL AS PARENT_ID, NULL AS DEPTH, CAT_CODE_ID, NULL AS CAT_CODE_NAME, NULL AS BIZ_CODE_ID, USER_ID FROM COMM_FREE_POST A WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT
+                'POST' AS ACTIVITY_TYPE, 'REVIEW' AS BOARD_TYPE, '창업후기' AS BOARD_NAME, POST_ID AS TARGET_ID, POST_ID, TITLE, CONTENT, CREATED_AT, UPDATED_AT, VIEW_COUNT, IS_DELETED, NULL AS PARENT_ID, NULL AS DEPTH, CAT_CODE_ID, NULL AS CAT_CODE_NAME, NULL AS BIZ_CODE_ID, USER_ID
+            FROM COMM_REVIEW_POST A WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT
+                'COMMENT' AS ACTIVITY_TYPE, 'FREE' AS BOARD_TYPE, '자유게시판' AS BOARD_NAME, COMMENT_ID AS TARGET_ID, POST_ID, (SELECT TITLE FROM COMM_FREE_POST WHERE POST_ID = A.POST_ID) AS TITLE, CONTENT, CREATED_AT, UPDATED_AT, NULL AS VIEW_COUNT, IS_DELETED, PARENT_ID, DEPTH, NULL AS CAT_CODE_ID, NULL AS CAT_CODE_NAME, NULL AS BIZ_CODE_ID, USER_ID
+            FROM COMM_FREE_COMMENT A WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+            UNION ALL
+            SELECT
+                'COMMENT' AS ACTIVITY_TYPE, 'REVIEW' AS BOARD_TYPE, '창업후기' AS BOARD_NAME, COMMENT_ID AS TARGET_ID, POST_ID, (SELECT TITLE FROM COMM_REVIEW_POST WHERE POST_ID = A.POST_ID) AS TITLE, CONTENT, CREATED_AT, UPDATED_AT, NULL AS VIEW_COUNT, IS_DELETED, PARENT_ID, DEPTH, NULL AS CAT_CODE_ID, NULL AS CAT_CODE_NAME, NULL AS BIZ_CODE_ID, USER_ID
+            FROM COMM_REVIEW_COMMENT A WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+        )
+        SELECT *
+        FROM RECENT_ACTIVITY
+        ORDER BY CREATED_AT DESC
+        LIMIT #{limitCount}
+    </select>
+</mapper>

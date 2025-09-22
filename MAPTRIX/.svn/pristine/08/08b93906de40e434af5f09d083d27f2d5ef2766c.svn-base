@@ -1,0 +1,32 @@
+// src/main/java/kr/or/ddit/org/controller/OrgController.java
+package kr.or.ddit.cs.org.controller;
+
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import kr.or.ddit.cs.org.service.OrgService;
+import kr.or.ddit.cs.org.vo.OrgEmpVO;
+
+@Controller
+@RequestMapping("/cs/org")
+public class OrgController {
+
+    @Autowired
+    private OrgService orgService;
+
+    /**
+     * 조직도 목록 페이지
+     */
+    @GetMapping
+    public String listOrg(Model model) {
+        List<OrgEmpVO> empList = orgService.getAllEmployees();
+        model.addAttribute("empList", empList);
+        return "cs/org/list";
+    }
+}

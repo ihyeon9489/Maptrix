@@ -1,0 +1,36 @@
+package kr.or.ddit.common.log;
+
+import kr.or.ddit.admin.stats.user.mapper.UserStatsMapper;
+import kr.or.ddit.admin.stats.user.vo.LogUserEventVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LogEventWriter {
+
+    private final UserStatsMapper mapper;
+
+ // LogEventWriter.java
+    @Async("logEventExecutor")
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void writeAsync(LogUserEventVO vo) {
+        try {
+            if (vo.getUserId() == null || vo.getUserId().isBlank()) vo.setUserId("ANON");
+            if (vo.getEventType() == null || vo.getEventType().isBlank()) vo.setEventType("ACTION");
+            if (vo.getFeature() == null || vo.getFeature().isBlank()) vo.setFeature("OTHER");
+            if (vo.getStatus() == null || vo.getStatus().isBlank()) vo.setStatus("SUCCESS");
+            if (vo.getDurationMs() == null) vo.setDurationMs(0L);
+
+            mapper.insertUserEvent(vo);
+        } catch (Exception e) {
+            log.warn("Async log insert failed: {}", e.getMessage(), e);
+        }
+    }
+
+}

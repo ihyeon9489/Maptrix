@@ -1,0 +1,60 @@
+package kr.or.ddit.startup.main;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 모든 컨트롤러에서 발생하는 예외를 전역적으로 처리하는 클래스입니다.
+ * 특히 @Valid 어노테이션에 의한 유효성 검사 실패 예외를 처리합니다.
+ */
+@Slf4j
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    /**
+     * @Valid에 의한 유효성 검사 실패 시 발생하는 MethodArgumentNotValidException을 처리합니다.
+     * 클라이언트에게 HTTP 400 Bad Request와 함께 상세 오류 정보를 반환합니다.
+     * @param ex 발생한 예외
+     * @return 오류 메시지를 담은 ResponseEntity
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        Map<String, Object> resMap = new HashMap<>();
+        Map<String, String> errors = new HashMap<>();
+
+        // 모든 필드 오류를 순회하며 필드명과 메시지를 맵에 저장
+        ex.getBindingResult().getAllErrors().forEach(error -> {
+            String fieldName = ((FieldError) error).getField();
+            String errorMessage = error.getDefaultMessage();
+            errors.put(fieldName, errorMessage);
+        });
+
+        log.warn("유효성 검사 실패: {}", errors);
+
+        resMap.put("success", false);
+        resMap.put("message", "입력 값을 확인해주세요.");
+        resMap.put("errors", errors);
+        return new ResponseEntity<>(resMap, HttpStatus.BAD_REQUEST);
+    }
+    
+    //모든 jsp에서 프론트엔드 url을 쓸수 있도록
+    //예시 : <a href="${frontendUrl}/somePath">프론트 이동</a>
+    @Value("${frontend.url}")
+    private String frontendUrl;
+
+    @ModelAttribute("frontendUrl")
+    public String frontendUrl() {
+        return frontendUrl;
+    }
+}

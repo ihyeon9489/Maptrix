@@ -1,0 +1,248 @@
+package kr.or.ddit.admin.stats.market.aop;
+
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.servlet.http.HttpServletRequest;
+import kr.or.ddit.admin.stats.market.service.LogMarketAnalysisService;
+import kr.or.ddit.admin.stats.market.vo.LogMarketAnalysisVO;
+import kr.or.ddit.admin.stats.market.geo.GidIndexVO;
+import kr.or.ddit.admin.stats.market.geo.GidLookupService;
+import lombok.RequiredArgsConstructor;
+
+@Aspect
+@Component
+@RequiredArgsConstructor
+public class MarketAnalysisLoggingAspect {
+
+    private final LogMarketAnalysisService logService;
+    private final ObjectMapper objectMapper;
+    private final GidLookupService gidLookupService; // ★ DB 룩업
+
+    @Around("@annotation(marketLog)")
+    public Object logAnalysis(ProceedingJoinPoint pjp, MarketLog marketLog) throws Throwable {
+        long t0 = System.nanoTime();
+        String status = "SUCCESS";
+        int resultRows = -1;
+
+        HttpServletRequest req = currentRequest();
+        String userId = currentUserId();
+        String ip      = clientIp(req);
+        String channel = detectChannel(req);
+
+        Object result = null;
+        try {
+            result = pjp.proceed();
+            Object body = (result instanceof ResponseEntity<?> re) ? re.getBody() : result;
+            resultRows = estimateCount(body);
+            return result;
+        } catch (Throwable t) {
+            status = "FAIL";
+            throw t;
+        } finally {
+            LogMarketAnalysisVO log = new LogMarketAnalysisVO();
+            log.setUserId(userId);
+            log.setAnalysisType(marketLog.value()); // "SIMPLE"|"DETAIL"
+            log.setClientIp(ip);
+            log.setChannel(channel);
+            log.setResultRows(resultRows >= 0 ? (long) resultRows : null);
+            log.setDurationMs(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0));
+            log.setStatus(status);
+
+            if ("SIMPLE".equalsIgnoreCase(marketLog.value())) {
+                fillSimpleFields(pjp, req, log);
+            } else if ("DETAIL".equalsIgnoreCase(marketLog.value())) {
+                fillDetailFields(pjp, req, log); // ★ 여기서 gid → adm/district 주입
+            }
+
+            try { logService.logMarketAnalysis(log); } catch (Exception ignore) {}
+        }
+    }
+
+    /* ======================= SIMPLE ======================= */
+    private void fillSimpleFields(ProceedingJoinPoint pjp, HttpServletRequest req, LogMarketAnalysisVO log) {
+        var ms = (MethodSignature) pjp.getSignature();
+        String[] names = ms.getParameterNames();
+        Object[] args  = pjp.getArgs();
+        Map<String, Object> byName = new LinkedHashMap<>();
+        if (names != null) {
+            for (int i = 0; i < Math.min(names.length, args.length); i++) {
+                byName.put(names[i], args[i]);
+            }
+        }
+
+        String admCode    = strOrNull(byName.get("admCode"),    req != null ? req.getParameter("admCode")    : null);
+        String bizCodeId  = strOrNull(byName.get("bizCodeId"),  req != null ? req.getParameter("bizCodeId")  : null);
+        String bizLevel   = strOrNull(byName.get("bizLevel"),   req != null ? req.getParameter("bizLevel")   : null);
+        String year       = strOrNull(byName.get("year"),       req != null ? req.getParameter("year")       : null);
+        String districtId = strOrNull(byName.get("districtId"), req != null ? req.getParameter("districtId") : null);
+        String geomWkt    = strOrNull(byName.get("geomWkt"),    req != null ? req.getParameter("geomWkt")    : null);
+
+        log.setAdmCode(admCode);
+        log.setBizCodeId(bizCodeId);
+        log.setGeomWkt(geomWkt);
+
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("admCode", admCode);
+        params.put("bizCodeId", bizCodeId);
+        params.put("bizLevel", bizLevel);
+        params.put("year", year);
+        params.put("districtId", districtId);
+        if (geomWkt != null) params.put("geomWkt", "WKT(" + geomWkt.length() + ")");
+        log.setParamJson(toJsonSafe(params));
+
+        Map<String, Object> ctx = Map.of(
+            "method", ms.getMethod().getName(),
+            "type", "SIMPLE"
+        );
+        log.setContextJson(toJsonSafe(ctx));
+    }
+
+    /* ======================= DETAIL (수정 핵심) ======================= */
+    private void fillDetailFields(ProceedingJoinPoint pjp, HttpServletRequest req, LogMarketAnalysisVO log) {
+        var ms = (MethodSignature) pjp.getSignature();
+        String method = ms.getMethod().getName();
+        String subType = switch (method) {
+            case "analyzeGrid"         -> "GRID";
+            case "analyzeClusterGrid"  -> "CLUSTER";
+            case "analyzeLogisticGrid" -> "LOGISTIC";
+            case "analyzeGravityGrid"  -> "GRAVITY";
+            default -> "DETAIL";
+        };
+
+        // 요청 바디 DTO를 요약 (gid 등 뽑힘)
+        Map<String, Object> summary = summarizeDetailArgs(pjp.getArgs());
+        String gid = optString(summary.get("gid"));
+        if (gid == null && req != null) gid = optString(req.getParameter("gid"));
+
+        // ★ DB에서 gid → (admCode, districtId) 조회
+        if (gid != null && !gid.isBlank()) {
+            Optional<GidIndexVO> infoOpt = gidLookupService.findByGid(gid);
+            if (infoOpt.isPresent()) {
+                GidIndexVO info = infoOpt.get();
+                if (info.getAdmCode() != null && !info.getAdmCode().isBlank()) {
+                    log.setAdmCode(info.getAdmCode());           // INSERT에 포함되면 그대로 저장
+                    summary.put("admCodeFromGid", info.getAdmCode()); // param_json에도 흔적 남김(옵션)
+                }
+                if (info.getDistrictId() != null) {
+                    log.setDistrictId(info.getDistrictId());     // VO에 있으면 직접 세팅
+                    summary.put("districtIdFromGid", info.getDistrictId());
+                }
+            }
+        }
+
+        log.setParamJson(toJsonSafe(summary));
+
+        Map<String, Object> ctx = new LinkedHashMap<>();
+        ctx.put("method", method);
+        ctx.put("type", "DETAIL");
+        ctx.put("subType", subType);
+        if (req != null) ctx.put("ua", optString(req.getHeader("User-Agent")));
+        log.setContextJson(toJsonSafe(ctx));
+    }
+
+    private Map<String, Object> summarizeDetailArgs(Object[] args) {
+        // 대표 키만 추출
+        Set<String> whitelist = Set.of(
+            "gid","year","gridSize","k","threshold","bizCodeId","admCode",
+            "featureCount","sampleCount","geomWkt"
+        );
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Object a : args) {
+            if (a == null || a instanceof HttpServletRequest) continue;
+            try {
+                Map<?,?> m = objectMapper.convertValue(a, Map.class);
+                for (Map.Entry<?,?> e : m.entrySet()) {
+                    String key = String.valueOf(e.getKey());
+                    Object val = e.getValue();
+                    if (!whitelist.contains(key) || val == null) continue;
+
+                    if (val instanceof Collection<?> c) {
+                        out.putIfAbsent(key, "LIST(" + c.size() + ")");
+                    } else {
+                        String s = String.valueOf(val);
+                        out.putIfAbsent(key, s.length() > 200 ? s.substring(0,200) + "...(" + s.length() + ")" : val);
+                    }
+                }
+            } catch (IllegalArgumentException ignore) {
+                out.putIfAbsent(a.getClass().getSimpleName(), "DTO");
+            }
+        }
+        return out;
+    }
+
+    /* ======================= 공통 유틸 ======================= */
+    private HttpServletRequest currentRequest() {
+        var attrs = RequestContextHolder.getRequestAttributes();
+        return (attrs instanceof ServletRequestAttributes sra) ? sra.getRequest() : null;
+    }
+
+    private String currentUserId() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        if (a == null || !a.isAuthenticated()) return null;
+        String name = a.getName();
+        return "anonymousUser".equalsIgnoreCase(name) ? null : name;
+    }
+
+    private String clientIp(HttpServletRequest req) {
+        if (req == null) return null;
+        String xff = req.getHeader("X-Forwarded-For");
+        return (xff != null && !xff.isBlank()) ? xff.split(",")[0].trim() : req.getRemoteAddr();
+    }
+
+    private String detectChannel(HttpServletRequest req) {
+        if (req == null) return "WEB";
+        String ua = optString(req.getHeader("User-Agent")).toLowerCase();
+        return (ua.contains("mobile") || ua.contains("android") || ua.contains("iphone")) ? "MOBILE" : "WEB";
+    }
+
+    private int estimateCount(Object body) {
+        if (body == null) return -1;
+        if (body instanceof Collection<?> c) return c.size();
+        if (body instanceof Map<?,?> m) {
+            for (String k : List.of("list","rows","data")) {
+                Object v = m.get(k);
+                if (v instanceof Collection<?> lc) return lc.size();
+            }
+            return m.size();
+        }
+        return 1;
+    }
+
+    private String strOrNull(Object first, String fallback) {
+        if (first != null) {
+            String s = String.valueOf(first);
+            if (!s.isBlank()) return s;
+        }
+        return (fallback != null && !fallback.isBlank()) ? fallback : null;
+    }
+
+    private String optString(Object o) {
+        if (o == null) return null;
+        String s = String.valueOf(o);
+        return s.isBlank() ? null : s;
+    }
+
+    private String toJsonSafe(Object o) {
+        try { return objectMapper.writeValueAsString(o); }
+        catch (Exception e) { return null; }
+    }
+}

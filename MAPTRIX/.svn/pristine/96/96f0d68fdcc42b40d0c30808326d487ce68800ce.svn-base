@@ -1,0 +1,22 @@
+package kr.or.ddit.startup.design.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+@Controller
+@RequestMapping("/start-up/design") // 디자인 공통 경로
+public class DesignController {
+
+    // GET /startUp/design/
+    @GetMapping
+    public String storePlannerMain() {
+        return "start-up/design/main";
+    }
+
+    // GET /startUp/design/2dTool
+    @GetMapping("/2dTool")
+    public String designTool2D() {
+        return "start-up/design/2dTool";
+    }
+}

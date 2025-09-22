@@ -1,0 +1,202 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<link rel="preload"
+      href="https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10@1.0/GongGothicMedium.woff"
+      as="font"
+      type="font/woff"
+      crossorigin>
+<style>
+    /* ✅ 커스텀 폰트 정의 */
+    @font-face {
+        font-family: 'GongGothicMedium';
+        src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10@1.0/GongGothicMedium.woff') format('woff');
+        font-weight: 700;
+        font-style: normal;
+    }
+
+    .sidebar {
+        width: 250px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex-shrink: 0;
+        border-radius: 3px;
+        margin-right: 15px;
+    }
+
+    .sidebar h2 {
+        color: #000;
+        margin-bottom: 30px;
+        font-size: 1.8em;
+        text-align: center;
+    }
+
+    .sidebar-menu {
+        color: #000;
+        width: 100%;
+    }
+
+    .accordion-menu {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .accordion-menu > li {
+        width: 100%;
+    }
+
+    .accordion-menu > li > a.accordion-toggle {
+        width: 100%;
+        margin: 0;
+        padding: 12px 20px;
+        border-radius: 8px;
+        background-color: transparent;
+        border: none;
+        color: #000;
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: background-color 0.3s ease, color 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        box-sizing: border-box;
+    }
+
+    .accordion-menu > li > a.accordion-toggle:hover {
+        background: linear-gradient(90deg, #ddd);
+        color: #000 !important;
+    }
+
+    .accordion-menu > li > a.accordion-toggle.active {
+        background: linear-gradient(90deg, #0a3d62);
+        color: #fff !important;
+    }
+
+    .accordion-content {
+        display: none;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .accordion-content li a {
+        display: flex;
+        align-items: center;
+        padding: 20px 0;
+        font-size: 17px;
+        color: #333;
+        text-decoration: none;
+        border-bottom: 1px dotted #ccc;
+    }
+
+    .accordion-content li:last-child a {
+        border-bottom: none;
+    }
+
+    .accordion-content li a:hover {
+        text-decoration: underline;
+    }
+
+    .text-label {
+        margin-left: 3px;
+    }
+
+    .sidebar-menu a i {
+        font-size: 1.2em;
+    }
+
+    .menu-header-box {
+        background: linear-gradient(135deg, rgba(4, 26, 47, 0.87), #0a3d62);
+        color: #fff;
+        text-align: center;
+        font-size: 20px;
+        font-weight: bold;
+        padding: 20px;
+        border-radius: 0.5rem;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        min-height: 80px;
+
+        /* ✅ 여기만 커스텀 폰트 적용 */
+        font-family: 'GongGothicMedium', sans-serif;
+    }
+
+    .accordion-menu > li:not(:last-child) {
+        border-bottom: 1px solid #eee;
+    }
+
+</style>
+
+<aside class="sidebar">
+    <div class="menu-header-box"
+         style="text-align: center; padding-bottom: 30px; padding-top: 30px; font-size: 30px; font-weight: bold;">
+        마이페이지
+    </div>
+    <nav class="sidebar-menu">
+        <ul class="accordion-menu">
+            <li>
+                <a href="javascript:;" class="accordion-toggle">
+                    <i class="fas fa-user-circle"></i><span class="text-label">나의 정보</span>
+                </a>
+                <ul class="accordion-content">
+                    <li><a href="/my/profile"><span class="text-label">회원정보 조회</span></a></li>
+                    <li><a href="/my/profile/biz"><span class="text-label">사업자등록번호 등록</span></a></li>
+                    <li><a href="/my/profile/preference"><span class="text-label">관심구역 & 관심업종</span></a></li>
+                    <li><a href="/my/profile/del"><span class="text-label">회원 탈퇴</span></a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="javascript:;" class="accordion-toggle">
+                    <i class="fas fa-chart-line"></i><span class="text-label">분석 및 지표 다운로드</span>
+                </a>
+                <ul class="accordion-content">
+                    <li><a href="/my/report"><span class="text-label">이력조회 및 다운로드</span></a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="javascript:;" class="accordion-toggle">
+                    <i class="fas fa-comments"></i><span class="text-label">활동 내역 조회</span>
+                </a>
+                <ul class="accordion-content">
+                    <li><a href="/my/post"><span class="text-label">게시판 활동</span></a></li>
+                    <li><a href="/my/notice"><span class="text-label">알림 내역 조회</span></a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="javascript:;" class="accordion-toggle">
+                    <i class="fas fa-folder-open"></i><span class="text-label">신청 현황 조회</span>
+                </a>
+                <ul class="accordion-content">
+                    <li><a href="/my/stampbiz"><span class="text-label">스탬프 가맹신청</span></a></li>
+                    <li><a href="/my/openapi"><span class="text-label">OPEN API 신청</span></a></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+</aside>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('.accordion-toggle').click(function () {
+            const $content = $(this).next('.accordion-content');
+
+            if ($content.is(':visible')) {
+                $content.slideUp();
+                $(this).removeClass('active');
+            } else {
+                $('.accordion-content').slideUp();
+                $('.accordion-toggle').removeClass('active');
+                $content.slideDown();
+                $(this).addClass('active');
+            }
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

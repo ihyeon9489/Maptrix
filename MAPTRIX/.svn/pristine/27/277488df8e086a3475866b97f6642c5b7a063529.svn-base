@@ -1,0 +1,227 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>게시물 등록</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <jsp:include page="/WEB-INF/views/include/top.jsp" /> 
+    <style>
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            margin: 0;
+            background-color: #f4f7fc;
+            color: #333;
+        }
+        .container {
+            max-width: 800px; /* 등록 폼은 상세 페이지보다 약간 더 좁게 */
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.2em;
+            font-weight: bold;
+        }
+
+        /* 폼 그룹 스타일 */
+        .form-group {
+            margin-bottom: 25px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #444;
+            font-size: 1.05em;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="date"],
+        .form-group input[type="url"],
+        .form-group select,
+        .form-group textarea {
+            width: calc(100% - 24px); /* 패딩 고려 */
+            padding: 12px;
+            border: 1px solid #ccd3db;
+            border-radius: 6px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 12px 0;
+            font-size: 1em;
+        }
+        .form-group input[type="text"]:focus,
+        .form-group input[type="date"]:focus,
+        .form-group input[type="url"]:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #007bff;
+        }
+        .form-group textarea {
+            min-height: 200px; /* 내용 입력창 높이 */
+            resize: vertical; /* 세로 크기 조절 가능 */
+        }
+
+        /* 이미지 미리보기 스타일 */
+        .image-preview {
+            width: 150px; /* 미리보기 이미지 너비 */
+            height: 100px; /* 미리보기 이미지 높이 */
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            margin-top: 10px;
+            background-color: #f9f9f9;
+            color: #aaa;
+            font-size: 0.9em;
+            text-align: center;
+            flex-direction: column; /* 아이콘과 텍스트를 세로로 정렬 */
+        }
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain; /* 비율 유지하며 컨테이너에 맞춤 */
+            display: none; /* 초기에는 숨김, JS로 이미지 로드 시 표시 */
+        }
+        .image-preview .placeholder-text {
+            display: block; /* 초기에는 표시 */
+        }
+        .image-preview i {
+            font-size: 2em; /* 아이콘 크기 */
+            margin-bottom: 5px;
+        }
+
+
+        /* 버튼 그룹 */
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 40px;
+        }
+        .button-group button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, box-shadow 0.2s;
+        }
+        .button-group .submit-button {
+            background-color: #007bff;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,123,255,0.2);
+        }
+        .button-group .submit-button:hover {
+            background-color: #0056b3;
+            box-shadow: 0 6px 15px rgba(0,123,255,0.3);
+        }
+        .button-group .cancel-button {
+            background-color: #6c757d;
+            color: white;
+            box-shadow: 0 4px 10px rgba(108,117,125,0.2);
+        }
+        .button-group .cancel-button:hover {
+            background-color: #5a6268;
+            box-shadow: 0 6px 15px rgba(108,117,125,0.3);
+        }
+
+        /* 반응형 디자인 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .form-group input[type="text"],
+            .form-group input[type="date"],
+            .form-group input[type="url"],
+            .form-group select,
+            .form-group textarea {
+                width: calc(100% - 24px); /* 패딩 고려 */
+            }
+            .button-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .button-group button {
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .image-preview {
+                width: 100%; /* 모바일에서 너비 꽉 채움 */
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+<body>
+<div class="container">
+    <h1>멘토링 · 컨설팅 · 교육 게시물 등록</h1>
+
+    <%-- action 경로를 컨트롤러의 PostMapping 경로로 수정 --%>
+    <form action="${pageContext.request.contextPath}/start-up/mt" method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="postTitle">제목:</label>
+            <%-- name을 SuMentPostVO의 필드명 'title'로 변경 --%>
+            <input type="text" id="postTitle" name="title" placeholder="게시물 제목을 입력하세요." required>
+        </div>
+
+        <div class="form-group">
+            <label for="postCategory">카테고리:</label>
+            <%-- name을 'catCodeId'로 변경 --%>
+            <select id="postCategory" name="catCodeId" required>
+                <option value="">-- 카테고리 선택 --</option>
+                <option value="멘토링">멘토링</option>
+                <option value="컨설팅">컨설팅</option>
+                <option value="교육">교육</option>
+                <option value="지원사업">지원사업</option>
+                <option value="법률지원">법률지원</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="endDate">신청/모집 마감일:</label>
+            <%-- name을 'deadline'으로 변경 --%>
+            <input type="date" id="endDate" name="deadline" required>
+        </div>
+
+        <%-- 파일 관련 부분은 우선 그대로 두지만, 이번 단계에선 처리하지 않음 --%>
+        <div class="form-group">
+            <label for="mainImage">대표 이미지:</label>
+            <input type="file" id="mainImage" name="mainImageFile" accept="image/*">
+        </div>
+
+        <div class="form-group">
+            <label for="postContent">상세 내용:</label>
+            <%-- name을 'content'로 변경 --%>
+            <textarea id="postContent" name="content" placeholder="게시물의 상세 내용을 입력하세요." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="applyLink">신청/상세 페이지 링크:</label>
+            <%-- name을 'linkUrl'로 변경 --%>
+            <input type="url" id="applyLink" name="linkUrl" placeholder="예: https://example.com/apply-form" required>
+        </div>
+
+        <div class="button-group">
+            <button type="submit" class="submit-button">등록하기</button>
+            <button type="button" class="cancel-button" onclick="history.back()">취소</button>
+        </div>
+    </form>
+</div>
+
+</body>
+<jsp:include page="/WEB-INF/views/include/footer.jsp"/>
+</html>

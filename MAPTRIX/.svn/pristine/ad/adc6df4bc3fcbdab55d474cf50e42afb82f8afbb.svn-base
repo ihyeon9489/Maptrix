@@ -1,0 +1,231 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
+
+<head>
+    <!-- Pretendard Variable 웹폰트 (가변폰트 버전) -->
+    <link rel="preload"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+          as="style"
+          onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+
+    <!-- 통합된 CSS -->
+    <link rel="stylesheet" href="/css2/top.css">
+</head>
+<div id="wrap">
+<header class="header">
+    <div class="wrap_gnb">
+        <!-- 왼쪽: 로고 -->
+        <div class="gnb-left">
+            <a href="/"><img src="/images/main/logofix.png" style="width: 50px; height: 50px;" alt="홈"/></a>
+        </div>
+
+        <!-- 중앙: 사이트 메인 메뉴 (드롭다운 포함) -->
+        <div class="gnb-center">
+            <div class="major has-sub">
+                <a class="depth1" href="/intro"><span class="txt">사이트 소개</span></a>
+                <ul class="depth2">
+                    <li><a href="/intro">소개</a></li>
+                    <li><a href="/intro/org/chart">조직 안내</a></li>
+                    <li><a href="/intro/history">프로젝트 연혁</a></li>
+                </ul>
+            </div>
+            <!-- 상권분석 -->
+            <div class="major has-sub">
+                <a class="depth1" href="/market/simple"><span class="txt">상권분석</span></a>
+                <ul class="depth2">
+                    <li><a href="/market/simple">간단 분석</a></li>
+                    <li><a href="/market/detailed">상세 분석</a></li>
+                    <li><a href="/market/indicators">분석 지표</a></li>
+                    <li><a href="/biz-stats/chart">상권 통계</a></li>
+                    <li><a href="/biz-stats/keyword">SNS키워드 분석</a></li>
+                    <li><a href="/biz-stats/franchises">프랜차이즈</a></li>
+                </ul>
+            </div>
+
+            <!-- 창업 지원 -->
+            <div class="major has-sub">
+                <a class="depth1" href="/start-up/main"><span class="txt">창업 지원</span></a>
+                <ul class="depth2">
+                    <li><a href="/start-up/test">창업 역량 테스트</a></li>
+                    <li><a href="/start-up/mt">지원사업 안내</a></li>
+                    <li><a href="/start-up/show">내 가게 만들기</a></li>
+                </ul>
+            </div>
+
+            <!-- 커뮤니티 -->
+            <div class="major has-sub">
+                <a class="depth1" href="/comm/entry"><span class="txt">커뮤니티</span></a>
+                <ul class="depth2">
+                    <li><a href="/comm/entry">업종별 커뮤니티</a></li>
+                    <li><a href="/comm/news">상권 뉴스</a></li>
+                    <li><a href="/comm/review">창업 후기</a></li>
+                </ul>
+            </div>
+
+            <!-- 고객센터 -->
+            <div class="major has-sub">
+                <a class="depth1" href="/cs/notice"><span class="txt">고객센터</span></a>
+                <ul class="depth2">
+                    <li><a href="/cs/notice">공지사항</a></li>
+                    <li><a href="/cs/qna">Q&A</a></li>
+                    <li><a href="/cs/faq">자주 묻는 질문</a></li>
+                    <li><a href="/cs/praise">칭찬 게시판</a></li>
+                    <li><a href="/cs/survey">설문 조사</a></li>
+                </ul>
+            </div>
+
+            <!-- 마이페이지 -->
+            <sec:authorize access="isAuthenticated()">
+            <div class="major has-sub">
+                <a class="depth1" href="/my/profile"><span class="txt">마이페이지</span></a>
+                <ul class="depth2">
+                    <li><a href="/my/profile">회원정보 조회</a></li>
+                    <li><a href="/my/report">분석내역 조회</a></li>
+                    <li><a href="/my/bizapply/status">가맹점 신청 현황</a></li>
+                    <li><a href="/my/openapi/status">OPENAPI 신청 현황</a></li>
+                </ul>
+            </div>
+            </sec:authorize>
+
+            <!-- OPEN API -->
+            <div class="major has-sub">
+                <a class="depth1" href="/openapi"><span class="txt">OPEN API</span></a>
+                <ul class="depth2">
+                    <li><a href="/openapi/intro">서비스 소개</a></li>
+                    <li><a href="/openapi">API 활용 신청</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 유틸 영역 (스탬프투어 + 로그인/로그아웃 + 모바일 버튼) -->
+        <div class="gnb-right">
+            <a href="${frontendUrl}/stampMap" class="util-link">스탬프 투어</a>
+
+            <sec:authorize access="isAuthenticated()">
+                <a href="/logout" class="util-link">로그아웃</a>
+                <sec:authorize access="hasRole('ADMIN')">
+                    <a href="/admin" class="util-link">관리자</a>
+                </sec:authorize>
+            </sec:authorize>
+            <sec:authorize access="isAnonymous()">
+                <a href="/login" class="util-link">로그인</a>
+            </sec:authorize>
+
+            <!-- 모바일 메뉴 버튼 -->
+            <div class="mbtn">
+                <button type="button"
+                        aria-controls="drawer"
+                        aria-expanded="false"
+                        onclick="
+  const d = document.getElementById('drawer');
+  const opened = d.classList.toggle('open');
+  this.setAttribute('aria-expanded', opened);
+">
+                    ☰
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+
+<aside id="drawer" class="drawer"
+       onclick="if (!event.target.closest('.panel')) this.classList.remove('open');">
+    <div class="panel" onclick="event.stopPropagation()">
+        <div class="p-head">
+            <strong>메뉴</strong>
+            <button type="button" aria-label="닫기"
+                    onclick="document.getElementById('drawer').classList.remove('open')">
+                ✕
+            </button>
+        </div>
+        <div class="p-body">
+            <details class="acco">
+                <summary>사이트 소개</summary>
+                <div class="inner">
+                    <a href="/intro">소개</a>
+                    <a href="/intro/team">직원 안내</a>
+                    <a href="/intro/history">연혁</a>
+                </div>
+            </details>
+
+
+            <details class="acco">
+                <summary>상권분석</summary>
+                <div class="inner">
+                    <a href="/market/simple">간단 분석</a>
+                    <a href="/market/detailed">상세 분석</a>
+                    <a href="/market/indicators">분석 지표</a>
+                    <a href="/biz-stats/chart">상권 통계</a>
+                    <a href="/biz-stats/keyword">SNS키워드 분석</a>
+                    <a href="/biz-stats/franchises">프랜차이즈</a>
+                </div>
+            </details>
+
+            <details class="acco">
+                <summary>창업 지원</summary>
+                <div class="inner">
+                    <a href="/start-up/test">창업 역량 테스트</a>
+                    <a href="/start-up/mt">멘토링 신청</a>
+                    <a href="/start-up/show">내 가게 만들기</a>
+                </div>
+            </details>
+
+            <details class="acco">
+                <summary>커뮤니티</summary>
+                <div class="inner">
+                    <a href="/comm/entry">업종별 커뮤니티</a>
+                    <a href="/comm/news">상권 뉴스</a>
+                    <a href="/comm/review">창업 후기</a>
+                </div>
+            </details>
+
+            <details class="acco">
+                <summary>고객센터</summary>
+                <div class="inner">
+                    <a href="/cs/notice">공지사항</a>
+                    <a href="/cs/qna">Q&A</a>
+                    <a href="/cs/faq">자주 묻는 질문</a>
+                    <a href="/cs/praise">칭찬 게시판</a>
+                    <a href="/cs/survey">설문 조사</a>
+                </div>
+            </details>
+            
+			<sec:authorize access="isAuthenticated()">
+            <details class="acco">
+                <summary>마이페이지</summary>
+                <div class="inner">
+                    <a href="/my/profile">회원정보 조회</a>
+                    <a href="/my/report">분석내역 조회</a>
+                    <a href="/my/bizapply/status">스탬프 가맹신청 현황</a>
+                    <a href="/my/openapi/status">OPENAPI 신청 현황</a>
+                </div>
+            </details>
+            </sec:authorize>
+
+            <details class="acco">
+                <summary>OPEN API</summary>
+                <div class="inner">
+                    <a href="/openapi/intro">서비스 소개</a>
+                    <a href="/openapi">API 활용 신청</a>
+                </div>
+            </details>
+
+            <div class="inner" style="margin-top:8px;">
+                <a href="${frontendUrl}/stampMap">스탬프 투어</a>
+                <sec:authorize access="isAuthenticated()">
+                    <a href="/logout">로그아웃</a>
+                    <sec:authorize access="hasRole('ADMIN')">
+                        <a href="/admin">관리자</a>
+                    </sec:authorize>
+                </sec:authorize>
+                <sec:authorize access="isAnonymous()">
+                    <a href="/login">로그인</a>
+                </sec:authorize>
+            </div>
+        </div>
+    </div>
+</aside>

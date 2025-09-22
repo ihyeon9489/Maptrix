@@ -1,0 +1,70 @@
+package kr.or.ddit.user.my.community.service;
+
+import java.util.List;
+import java.util.Map;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.community.free.vo.CommFreeCommentVO;
+import kr.or.ddit.community.free.vo.CommFreePostVO;
+import kr.or.ddit.user.my.community.vo.MyActivityVO;
+
+public interface MypageService {
+
+    /**
+     * 사용자의 활동 요약 정보(총 게시글, 총 댓글)를 조회합니다.
+     * @param userId 조회할 사용자 ID
+     * @return Key("totalPosts", "totalComments")를 갖는 Map
+     */
+    Map<String, Integer> getActivitySummary(String userId);
+
+    /**
+     * 사용자의 모든 활동(게시글, 댓글) 목록을 페이징하여 조회합니다.
+     * @param userId 조회할 사용자 ID
+     * @param currentPage 현재 페이지 번호
+     * @param size 페이지 당 항목 수
+     * @return 페이징 처리된 ArticlePage 객체 (내용은 MyActivityVO 리스트)
+     */
+    ArticlePage<MyActivityVO> getActivityList(String userId, int currentPage, int size, String activityType);
+    
+    /**
+     * 특정 업종의 전체 게시글 수를 검색 조건에 맞춰 조회합니다.
+     */
+    int getPostCountByBizCode(String bizCodeId, String keyword);
+    
+    /**
+     * 특정 업종의 게시글 목록을 페이징 및 검색 조건에 맞춰 조회합니다.
+     */
+    List<CommFreePostVO> getPostsByBizCode(String bizCodeId, int currentPage, int size, String keyword);
+    
+    /**
+     * [추가] 사용자의 게시글 수를 조회합니다.
+     * @param userId 조회할 사용자 ID
+     * @return 게시글 수
+     */
+    public int getPostCount(String userId);
+
+    /**
+     * [추가] 사용자의 댓글 수를 조회합니다.
+     * @param userId 조회할 사용자 ID
+     * @return 댓글 수
+     */
+    public int getCommentCount(String userId);
+    
+    /**
+     * ⭐⭐ [추가] 사용자가 작성한 게시글 목록을 페이징하여 조회합니다. ⭐⭐
+     * @param userId 조회할 사용자 ID
+     * @param currentPage 현재 페이지 번호
+     * @param size 페이지 당 항목 수
+     * @return 페이징 처리된 게시글 목록
+     */
+    List<CommFreePostVO> getMyPosts(String userId, int currentPage, int size);
+    
+    /**
+     * ⭐⭐ [추가] 사용자가 작성한 댓글 목록을 페이징하여 조회합니다. ⭐⭐
+     * @param userId 조회할 사용자 ID
+     * @param currentPage 현재 페이지 번호
+     * @param size 페이지 당 항목 수
+     * @return 페이징 처리된 댓글 목록
+     */
+    List<CommFreeCommentVO> getMyComments(String userId, int currentPage, int size);
+}

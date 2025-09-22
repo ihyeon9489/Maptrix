@@ -1,0 +1,109 @@
+package kr.or.ddit.openapi.apply.controller;
+
+import java.security.Principal;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import kr.or.ddit.common.vo.openapi.ApiApplicationVO;
+import kr.or.ddit.common.vo.openapi.ApiServiceVO;
+import kr.or.ddit.openapi.apply.service.OpenApiService;
+import kr.or.ddit.openapi.apply.vo.MySubscriptionVO;
+
+/**
+ * @class Name : OpenApiController
+ * @Description : OPEN API 서비스 조회 및 신청 관련 이용자 요청을 처리하는 Controller
+ */
+@Controller
+@RequestMapping("/openapi")
+public class OpenApiController {
+
+    @Autowired
+    private OpenApiService openApiService;
+
+    /**
+     * @method Name : none
+     * @Description : 전체 OPEN API 서비스 목록을 조회하여 화면에 전달한다.
+     * @param model : View에 데이터를 전달하기 위한 Model 객체
+     * @return : API 목록을 보여줄 View의 논리적 경로
+     */
+    @GetMapping
+    public String list(Model model) {
+        List<ApiServiceVO> apiList = openApiService.getApiList();
+        model.addAttribute("apiList", apiList);
+        return "openapi/apiList";
+    }
+
+    /**
+     * @method Name : detail
+     * @Description : 특정 API의 상세 정보를 조회하여 화면에 전달한다.
+     * @param apiId : 상세 정보를 조회할 API의 ID
+     * @param model : View에 데이터를 전달하기 위한 Model 객체
+     * @return : API 상세 정보를 보여줄 View의 논리적 경로
+     */
+    @GetMapping("/detail")
+    public String detail(@RequestParam("apiId") long apiId, Model model) {
+        ApiServiceVO apiService = openApiService.getApiById(apiId);
+        model.addAttribute("apiService", apiService);
+        return "openapi/apiDetail";
+    }
+
+    /**
+     * @method Name : applyForm
+     * @Description : API 이용 신청서 작성 화면으로 이동한다.
+     * @param apiId : 신청할 API의 ID
+     * @param model : View에 신청할 API 정보를 전달하기 위한 Model 객체
+     * @return : API 신청서 작성 View의 논리적 경로
+     */
+    @GetMapping("/apply")
+    public String applyForm(@RequestParam("apiId") long apiId, Model model) {
+        ApiServiceVO apiService = openApiService.getApiById(apiId);
+        model.addAttribute("apiService", apiService);
+        return "openapi/apiApplyForm";
+    }
+
+    /**
+     * @method Name : apply
+     * @Description : 사용자가 작성한 API 이용 신청 정보를 받아 처리한다.
+     * @param applicationVO : 사용자가 폼을 통해 제출한 신청 정보
+     * @return : 처리 완료 후 리다이렉트될 URL
+     */
+    @PostMapping("/apply")
+    public String apply(ApiApplicationVO applicationVO, Principal principal) {
+        // Spring Security 등을 사용하여 현재 로그인한 사용자의 ID를 가져와 세팅
+        String currentUserId = principal.getName();
+        applicationVO.setUserId(currentUserId);
+        
+        openApiService.submitApplication(applicationVO);
+        
+        return "redirect:/openapi/list"; // 신청 후 목록으로 리다이렉트
+    }
+    
+    /**
+     * @method Name : myApiStatus
+     * @Description : 로그인한 사용자의 API 신청/구독 현황 페이지로 이동한다.
+     * @param model : View에 데이터를 전달하기 위한 Model 객체
+     * @param principal : 현재 로그인한 사용자 정보를 담고 있는 객체
+     * @return : 나의 API 현황을 보여줄 View의 논리적 경로
+     */
+    @GetMapping("/status")
+    public String myApiStatus(Model model, Principal principal) {
+        // 1. 현재 로그인한 사용자의 ID를 가져온다.
+        String currentUserId = principal.getName();
+        
+        // 2. 서비스에 userId를 전달하여 해당 사용자의 구독 목록을 조회한다.
+        List<MySubscriptionVO> mySubscriptionList = openApiService.findMySubscriptionList(currentUserId);
+        
+        // 3. 조회된 목록을 View에 전달하기 위해 model에 담는다.
+        model.addAttribute("mySubscriptionList", mySubscriptionList);
+        
+        // 4. 보여줄 JSP 페이지의 경로를 반환한다.
+        return "openapi/myApiStatus";
+    }
+}

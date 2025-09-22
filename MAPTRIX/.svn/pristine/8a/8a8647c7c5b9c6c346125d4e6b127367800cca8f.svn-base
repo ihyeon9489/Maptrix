@@ -1,0 +1,168 @@
+package kr.or.ddit.community.free.server;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.websocket.OnClose;
+import jakarta.websocket.OnError;
+import jakarta.websocket.OnMessage;
+import jakarta.websocket.OnOpen;
+import jakarta.websocket.Session;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
+import kr.or.ddit.common.websocket.config.WebSocketConfigurator;
+import kr.or.ddit.community.free.service.ChatMessageService;
+import kr.or.ddit.community.free.vo.ChatMessagesVO;
+
+/**
+ * 업종(bizCode)별 채팅방용 WebSocket Endpoint
+ * - /ws/chat/{roomId}로 접속
+ * - 방별 세션 분리, 입/퇴장 시스템 메시지, 로그인 유저명 반영
+ */
+@Component
+@ServerEndpoint(value = "/ws/chat/{roomId}", configurator = WebSocketConfigurator.class)
+public class ChatEndpoint {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatEndpoint.class);
+
+    /** 방ID → 세션 Set (동시성 안전) */
+    private static final Map<String, Set<Session>> ROOMS = new ConcurrentHashMap<>();
+    private static ChatMessageService chatMessageService;
+    
+    @Autowired
+    public void setChatMessageService(ChatMessageService service) {
+        ChatEndpoint.chatMessageService = service;
+    }
+    
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+    
+    @OnOpen
+    public void onOpen(Session session, @PathParam("roomId") String roomId) throws IOException {
+        // 방 참여 등록
+        ROOMS.computeIfAbsent(roomId, k -> Collections.synchronizedSet(new HashSet<>())).add(session);
+
+        String username = safeUsername(session);
+        log.info("채팅방 접속: roomId={}, sessionId={}, username={}", roomId, session.getId(), username);
+
+        // 시스템 입장 알림
+        broadcast(roomId, systemMessage(username + " 님이 입장했습니다."));
+    }
+
+    @OnMessage
+    public void onMessage(String message, Session session) throws IOException {
+        String roomIdStr = session.getPathParameters().get("roomId");
+        String senderId = safeUsername(session); // Spring Security에서 가져온 사용자 ID
+
+        log.info("메시지 수신: roomId={}, senderId={}, message={}", roomIdStr, senderId, message);
+
+        // 1. 욕설 필터링
+        String filteredMessage = chatMessageService.filterMessage(message);
+
+        // 2. ChatMessagesVO 객체 생성 및 DB 저장
+        ChatMessagesVO messageVO = new ChatMessagesVO();
+        messageVO.setRoomId(Integer.parseInt(roomIdStr));
+        messageVO.setSenderId(senderId);
+        messageVO.setContent(filteredMessage);
+        
+        try {
+            chatMessageService.saveMessage(messageVO);
+        } catch (Exception e) {
+            log.error("메시지 DB 저장 실패", e);
+            // 실패 시 클라이언트에게 에러 메시지를 보낼 수도 있습니다.
+            session.getBasicRemote().sendText(systemMessage("메시지 저장에 실패했습니다."));
+            return;
+        }
+
+        // 3. 클라이언트에 전달할 메시지 포맷 구성 (JSON 권장)
+        //    (예: {"sender": "user01", "content": "안녕하세요"})
+        //    단순 텍스트보다 확장성이 좋습니다.
+        Map<String, String> messagePayload = new HashMap<>();
+        messagePayload.put("sender", senderId);
+        messagePayload.put("content", filteredMessage);
+        String jsonPayload = objectMapper.writeValueAsString(messagePayload);
+
+        // 4. 방 내 모든 사용자에게 메시지 전송
+        broadcast(roomIdStr, jsonPayload);
+    }
+
+    @OnClose
+    public void onClose(Session session) throws IOException {
+        String roomId = session.getPathParameters().get("roomId");
+        String username = safeUsername(session);
+
+        Set<Session> users = ROOMS.get(roomId);
+        if (users != null) {
+            users.remove(session);
+            log.info("접속 종료: roomId={}, sessionId={}, username={}, 남은 인원={}",
+                    roomId, session.getId(), username, users.size());
+
+            // 퇴장 알림은 남아있는 인원에게만 보냄
+            broadcast(roomId, systemMessage(username + " 님이 퇴장했습니다."));
+
+            // 방이 비면 Map에서 제거(메모리 정리)
+            if (users.isEmpty()) {
+                ROOMS.remove(roomId);
+                log.info("채팅방 삭제: roomId={}", roomId);
+            }
+        }
+    }
+
+    @OnError
+    public void onError(Session session, Throwable t) {
+        String username = session != null ? safeUsername(session) : "N/A";
+        String sid = session != null ? session.getId() : "N/A";
+        log.error("웹소켓 에러: sessionId={}, username={}, error={}", sid, username, t.getMessage(), t);
+    }
+    
+    
+
+    /** 해당 방(roomId)의 모든 세션에 메시지 전송 */
+    private void broadcast(String roomId, String payload) throws IOException {
+        Set<Session> users = ROOMS.get(roomId);
+        if (users == null) return;
+
+        synchronized (users) {
+            for (Session s : users) {
+                if (s.isOpen()) {
+                    try {
+                        s.getBasicRemote().sendText(payload);
+                    } catch (IOException e) {
+                        log.warn("메시지 전송 실패: roomId={}, targetSessionId={}, error={}",
+                                roomId, s.getId(), e.getMessage());
+                        // 전송 실패 시 추가 처리(카운트/강제종료 등) 필요하면 여기서
+                    }
+                }
+            }
+        }
+    }
+
+    /** 세션에서 안전하게 username 추출 (없으면 '익명') */
+    private String safeUsername(Session session) {
+        Object u = session.getUserProperties().get("username");
+        if (u == null) {
+            // 컨테이너 Principal이 있으면 fallback
+            Object p = session.getUserProperties().get("principal");
+            if (p instanceof java.security.Principal principal) {
+                return principal.getName();
+            }
+        }
+        return (u != null) ? String.valueOf(u) : "익명";
+    }
+
+    /** 시스템 메시지 형식(원하면 JSON으로 바꿔도 됨) */
+    private String systemMessage(String text) {
+        return "[SYSTEM] " + text;
+    }
+}

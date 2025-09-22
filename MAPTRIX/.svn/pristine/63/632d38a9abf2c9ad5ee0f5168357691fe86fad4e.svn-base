@@ -1,0 +1,160 @@
+package kr.or.ddit.cs.qna.service.impl;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import kr.or.ddit.cs.qna.mapper.CsQnaPostMapper;
+import kr.or.ddit.cs.qna.service.CsQnaPostService;
+import kr.or.ddit.cs.qna.vo.CsQnaAnswerVO;
+import kr.or.ddit.cs.qna.vo.CsQnaPostVO;
+import kr.or.ddit.notification.service.NotificationService;
+import kr.or.ddit.notification.vo.UserNotifiedVO;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class CsQnaPostServiceImpl implements CsQnaPostService {
+
+    private final CsQnaPostMapper qnaMapper;
+    private final NotificationService notificationService;
+    /*
+    @Autowired
+    public CsQnaPostServiceImpl(CsQnaPostMapper qnaMapper) {
+        this.qnaMapper = qnaMapper;
+    }*/
+
+    /**
+     * 전체 QnA 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaList() {
+        return qnaMapper.selectAllQnas();
+    }
+
+    /**
+     * 페이징 처리된 QnA 목록 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaList(Map<String, Object> map) {
+        return qnaMapper.selectQnasByPage(map);
+    }
+
+    /**
+     * 페이징용 전체 QnA 건수 조회
+     */
+    @Override
+    public int getQnaCount(Map<String, Object> map) {
+        return qnaMapper.selectQnaCount(map);
+    }
+
+    /**
+     * 단일 QnA 조회
+     */
+    @Override
+    public CsQnaPostVO getQna(int quesId) {
+        return qnaMapper.selectQnaById(quesId);
+    }
+
+    /**
+     * 신규 QnA 등록
+     */
+    @Override
+    public void createQna(CsQnaPostVO qna) {
+        qnaMapper.insertQna(qna);
+    }
+
+    /**
+     * QnA 수정
+     */
+    @Override
+    public int modifyQna(CsQnaPostVO qna) {
+        return qnaMapper.updateQna(qna);
+    }
+
+    /**
+     * 조회수 증가
+     */
+    @Override
+    public void increaseViewCount(int quesId) {
+        qnaMapper.incrementViewCount(quesId);
+    }
+
+    /**
+     * 카테고리별 QnA 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaByCategory(String catCodeId) {
+        return qnaMapper.selectQnaByCategory(catCodeId);
+    }
+
+    @Override
+    public int getQnaCountByAnsweredYn(String answeredYn) {
+        // mapper 의 parameterType="string" 이기 때문에 바로 전달
+        return qnaMapper.selectQnaCountByAnsweredYn(answeredYn);
+    }
+
+    @Override
+    public List<CsQnaPostVO> getQnaListByAnsweredYnPaged(Map<String, Object> params) {
+        // params: answeredYn, startRow, endRow
+        return qnaMapper.selectQnasByAnsweredYnPaged(params);
+    }
+
+    /**
+     * 답변용 메소드 @
+     */
+
+    @Override
+    public void removeQna(int quesId) {
+        qnaMapper.markQnaAsDeleted(quesId);
+    }
+
+    @Override
+    @Transactional
+    public void insertAnswer(CsQnaAnswerVO answer) {
+        // 1. 먼저, 관리자의 답변을 DB에 저장합니다.
+        qnaMapper.insertAnswer(answer);
+        
+        // --- ★★★★★ Q&A 알림 로직 시작 ★★★★★ ---
+        
+        // 2. 답변이 달린 원본 질문(CsQnaPostVO)의 정보를 가져옵니다.
+        //    (알림을 받을 사람(질문자)의 ID를 알아내기 위함)
+        CsQnaPostVO originalQuestion = qnaMapper.selectQnaById(answer.getQuesId());
+
+        // 질문 정보가 있고, 자기 자신의 질문에 답변한 경우가 아닐 때
+        if (originalQuestion != null && !originalQuestion.getUserId().equals(answer.getAdminId())) {
+            
+            // 3. UserNotifiedVO 객체를 생성하고 알림 정보를 채웁니다.
+            UserNotifiedVO notification = new UserNotifiedVO();
+            notification.setUserId(originalQuestion.getUserId()); // 알림 받을 사람: 질문 작성자
+            notification.setEntityType("CS_QNA_POST"); // 관련 테이블
+            notification.setEntityId(String.valueOf(originalQuestion.getQuesId())); // 관련 PK (질문 ID)
+            
+            String message = "회원님의 1:1 문의에 답변이 등록되었습니다.";
+            notification.setMessage(message);
+            
+            // 4. 알림 서비스를 호출하여 알림을 최종 생성하고 실시간으로 발송합니다.
+            notificationService.createNotification(notification);
+        }
+        
+        // --- ★★★★★ Q&A 알림 로직 끝 ★★★★★ ---
+    }
+
+    @Override
+    public void updateAnswer(CsQnaAnswerVO answer) {
+        qnaMapper.updateAnswer(answer);
+    }
+
+    @Override
+    public void deleteAnswer(int ansId) {
+        qnaMapper.deleteAnswer(ansId);
+    }
+
+    @Override
+    public CsQnaAnswerVO getAnswerByQuesId(int quesId) {
+        return qnaMapper.selectAnswerByQuesId(quesId);
+    }
+}

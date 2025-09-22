@@ -1,0 +1,47 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>400 ERROR</title>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #fff;
+            text-align: center;
+            padding: 100px 20px;
+            color: #0a3d62;
+        }
+        .error-code {
+            font-size: 6rem;
+            font-weight: 900;
+        }
+        .error-text {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        .btn-home {
+            display: inline-block;
+            margin-top: 40px;
+            padding: 12px 24px;
+            background-color: #0a3d62;
+            color: #fff;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .btn-home:hover {
+            background-color: #073251;
+        }
+    </style>
+</head>
+<body>
+<div class="error-code" style="margin-top: -150px;">400 ERROR</div>
+<div class="error-text">
+    죄송합니다, 올바르지 않은 요청입니다.<br>
+    입력하신 내용을 다시 확인해 주세요.
+</div>
+<a href="/" class="btn-home">홈으로 돌아가기</a>
+</body>
+</html>

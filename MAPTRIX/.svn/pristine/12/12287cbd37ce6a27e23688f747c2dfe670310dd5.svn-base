@@ -1,0 +1,13 @@
+package kr.or.ddit.attraction.apply.service;
+
+import java.util.List;
+
+import kr.or.ddit.attraction.apply.vo.StBizApplyVO;
+
+public interface StBizApplyService {
+
+	int insertStBizApply(StBizApplyVO info);
+
+	List<StBizApplyVO> stBizApplyList(StBizApplyVO info);
+
+}

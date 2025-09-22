@@ -1,0 +1,62 @@
+package kr.or.ddit.common.websocket.config;
+
+import java.security.Principal;
+
+import jakarta.servlet.http.HttpSession;
+import jakarta.websocket.HandshakeResponse;
+import jakarta.websocket.server.HandshakeRequest;
+import jakarta.websocket.server.ServerEndpointConfig;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.web.context.ContextLoader;
+import org.springframework.web.context.WebApplicationContext;
+
+/**
+ * WebSocket Endpoint를 스프링 빈으로 생성하고,
+ * Handshake 시 로그인 사용자 정보를 WebSocket 세션 속성으로 전달한다.
+ */
+public class WebSocketConfigurator extends ServerEndpointConfig.Configurator {
+
+    /** Endpoint를 Spring Bean으로 생성하여 @Autowired 가능하게 함 */
+    @Override
+    public <T> T getEndpointInstance(Class<T> endpointClass) throws InstantiationException {
+        WebApplicationContext wac = ContextLoader.getCurrentWebApplicationContext();
+        if (wac == null) {
+            throw new IllegalStateException("Spring WebApplicationContext를 찾을 수 없습니다.");
+        }
+        return wac.getAutowireCapableBeanFactory().createBean(endpointClass);
+    }
+
+    /** Handshake 단계에서 HttpSession/로그인 사용자 정보를 UserProperties에 심는다 */
+    @Override
+    public void modifyHandshake(ServerEndpointConfig config,
+                                HandshakeRequest request,
+                                HandshakeResponse response) {
+
+        HttpSession httpSession = (HttpSession) request.getHttpSession();
+        if (httpSession != null) {
+            // HttpSession 자체 저장(원하면 나중에 꺼내서 사용)
+            config.getUserProperties().put(HttpSession.class.getName(), httpSession);
+
+            // Spring Security 컨텍스트에서 로그인 사용자명(username) 추출
+            Object ctx = httpSession.getAttribute("SPRING_SECURITY_CONTEXT");
+            if (ctx instanceof SecurityContext sc) {
+                Authentication auth = sc.getAuthentication();
+                if (auth != null && auth.isAuthenticated()) {
+                    config.getUserProperties().put("username", auth.getName());
+                }
+            }
+        }
+
+        // 컨테이너가 제공하는 Principal이 있으면 추가 저장
+        Principal principal = request.getUserPrincipal();
+        if (principal != null) {
+            config.getUserProperties().put("principal", principal);
+            // principal.getName()이 username과 다를 수 있으니 없을 때 fallback로 활용 가능
+            config.getUserProperties().putIfAbsent("username", principal.getName());
+        }
+
+        super.modifyHandshake(config, request, response);
+    }
+}

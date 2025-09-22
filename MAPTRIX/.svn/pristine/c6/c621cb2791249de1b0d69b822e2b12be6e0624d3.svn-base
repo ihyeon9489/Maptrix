@@ -1,0 +1,605 @@
+<%@ page contentType="text/html; charset=UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>MAPTRIX</title>
+
+    <!-- 아이콘 & 부트스트랩 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+    <%@ include file="/WEB-INF/views/include/top.jsp" %>
+    <script>
+        const contextPath = "${pageContext.request.contextPath}";
+    </script>
+
+    <!-- 웹폰트 -->
+    <style>
+        /* =========================
+           Design Tokens (Light)
+        ========================== */
+        :root {
+            /* 색 */
+            --bg: #ffffff; /* 완전 흰색 배경 */
+            --surface: #ffffff; /* 카드 배경 */
+            --muted-surface: #f7f8fa; /* 섹션 옅은 배경 */
+            --border: #e7eaf0; /* 미세 경계선 */
+            --text: #12151c; /* 본문 */
+            --text-dim: #5d6470; /* 보조 텍스트 */
+            --accent: #2563eb; /* 포인트(코발트 블루) */
+            --accent-2: #16a34a; /* 보조 포인트(그린) */
+            --chip-bg: #eef4ff; /* 칩 배경 */
+            --chip-text: #23407a; /* 칩 텍스트 */
+
+            /* 레이아웃 */
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 10px;
+
+            /* 섀도우: 아주 얕게 */
+            --shadow-1: 0 4px 16px rgba(10, 20, 30, .06);
+            --shadow-2: 0 10px 30px rgba(10, 20, 30, .08);
+
+            /* 애니메이션 */
+            --ease: cubic-bezier(.22, .61, .36, 1);
+        }
+
+        /* Reset & Base */
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+            'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            letter-spacing: normal; /* 기존 .1px 대신 */
+        }
+
+        body {
+            margin: 0;
+            background: #f1f1f2;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+        }
+
+        button, input {
+            font-family: inherit;
+        }
+
+        /* 포커스 접근성 */
+        :focus-visible {
+            outline: 3px solid rgba(37, 99, 235, .35);
+            outline-offset: 2px;
+            border-radius: 8px;
+        }
+
+        /* 컨테이너 */
+        .main-container {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 24px 20px 64px;
+        }
+
+        /* 공용 카드 */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-1);
+            transition: box-shadow .2s var(--ease), transform .2s var(--ease), border-color .2s var(--ease);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-2);
+            transform: translateY(-2px);
+        }
+
+        /* HERO: 라이트, 사진 optional */
+        .hero {
+            position: relative; /* 자식 요소를 absolute로 위치시키기 위한 기준 */
+            border-radius: 24px;
+            padding: clamp(40px, 6vw, 72px) 24px;
+            display: grid;
+            place-items: center;
+            min-height: 440px;
+            overflow: hidden; /* 컨테이너 밖으로 나가는 영상 숨기기 */
+
+            /* background: url(...) 이 줄을 삭제하거나 주석 처리하세요. */
+            /* background: url('/images/main/main_1.png') center/cover no-repeat; */
+
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-1);
+        }
+
+        /* 새로 추가: 배경 영상 스타일 */
+        .hero-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* 중앙 정렬 */
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: 1; /* 콘텐츠보다 뒤로 보내기 */
+        }
+
+        /* 텍스트 가독성을 위한 어두운 오버레이 (권장) */
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4); /* 검은색 반투명 오버레이 */
+            z-index: 2;
+        }
+
+        .hero-inner {
+            position: relative; /* 오버레이와 영상보다 위에 오도록 */
+            z-index: 3;
+            width: 100%;
+            max-width: 820px;
+            text-align: center;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--chip-bg);
+            color: var(--chip-text);
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #dfe8ff;
+            margin-bottom: 12px;
+        }
+
+        .hero h1 {
+            font-weight: 800;
+            font-size: clamp(28px, 4.3vw, 44px);
+            color: white;
+            line-height: 1.12;
+            margin: 0 0 12px;
+        }
+
+        .hero p {
+            color: var(--text-dim);
+            font-size: clamp(14px, 2vw, 16px);
+            margin: 0 0 22px;
+        }
+
+        /* 검색바 */
+        .searchbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f7f9fc;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 10px;
+            transition: box-shadow .2s var(--ease), transform .2s var(--ease), border-color .2s var(--ease);
+        }
+
+        .searchbar:focus-within {
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, .15);
+            border-color: #cfe0ff;
+            transform: translateY(-1px);
+        }
+
+        .searchbar i {
+            color: #6b7280;
+            padding-left: 8px;
+        }
+
+        .searchbar input {
+            flex: 1;
+            background: transparent;
+            border: 0;
+            color: var(--text);
+            outline: none;
+            padding: 12px 4px 12px 0;
+            font-size: 16px;
+        }
+
+        .searchbar input::placeholder {
+            color: #9aa3af;
+        }
+
+        .searchbar button {
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #3b82f6, #2563eb);
+            color: #fff;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform .12s var(--ease), filter .12s var(--ease), box-shadow .12s var(--ease);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(37, 99, 235, .25);
+        }
+
+        .searchbar button:hover {
+            filter: brightness(1.04);
+            transform: translateY(-1px);
+        }
+
+        .searchbar button:active {
+            transform: translateY(0);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+        }
+
+        /* 어드민 환영 바 */
+        .admin-welcome {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+        }
+
+        .admin-welcome .meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-dim);
+        }
+
+        .badge-admin {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #f1f5ff;
+            color: #23407a;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .btn-dashboard, .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            font-weight: 600;
+            transition: transform .12s var(--ease), background .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease);
+        }
+
+        .btn-dashboard {
+            background: #eef4ff;
+            color: #1e3a8a;
+        }
+
+        .btn-dashboard:hover {
+            background: #e2ecff;
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .btn-ghost:hover {
+            background: #f3f6f9;
+            transform: translateY(-1px);
+        }
+
+        /* 섹션 타이틀 & 설명 */
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 10px;
+            color: #0f172a;
+        }
+
+        .section-desc {
+            margin: 0 0 14px;
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        @media (max-width: 992px) {
+            .grid-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 인포 카드 */
+        .infocard {
+            padding: 20px;
+        }
+
+        .infocard .cover {
+            height: 180px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 14px;
+            background: #eef2f7 center/cover no-repeat;
+            border: 1px solid var(--border);
+        }
+
+        .infocard .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* 예시 카드(업종) */
+        .examples {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media (max-width: 992px) {
+            .examples {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 576px) {
+            .examples {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .example-card {
+            height: 120px;
+            border-radius: var(--radius-lg);
+            border: 1px dashed #d9dde5;
+            background: linear-gradient(180deg, #fbfcfe 0%, #f8fafc 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0f172a;
+            font-weight: 700;
+            text-align: center;
+            padding: 0 10px;
+            transition: transform .15s var(--ease), border-color .15s var(--ease), background .15s var(--ease), box-shadow .15s var(--ease);
+        }
+
+        .example-card:hover {
+            transform: translateY(-2px);
+            border-color: #c7d2fe;
+            background: #ffffff;
+            box-shadow: var(--shadow-1);
+        }
+
+        /* 칩 */
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            background: var(--chip-bg);
+            color: var(--chip-text);
+            border: 1px solid #dfe8ff;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* 보조 섹션 배경 래퍼 (선택) */
+        .section-wrap {
+            background: var(--muted-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+        }
+
+        /* 모션 선호 */
+        @media (prefers-reduced-motion: reduce) {
+            .card, .example-card, .searchbar, .btn-ghost, .btn-dashboard {
+                transition: none !important;
+            }
+        }
+
+        .hero.card:hover {
+            box-shadow: var(--shadow-1);
+            transform: none;
+        }
+    </style>
+
+</head>
+<body>
+<%@ include file="/WEB-INF/views/include/rightFab.jsp" %>
+<div class="main-container">
+
+    <!-- ADMIN -->
+    <sec:authorize access="hasRole('ADMIN')">
+        <section class="admin-welcome card mt-3">
+            <div class="meta">
+                <span class="badge-admin"><i class="fa-solid fa-user-gear"></i> ADMIN</span>
+                <div>
+                    <strong><sec:authentication property="principal.usersVO.name"/></strong> 관리자님, 환영합니다.
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn-dashboard" href="/admin"><i class="fa-solid fa-gauge-high"></i> 대시보드</a>
+                <form action="/logout" method="post" class="m-0 d-inline">
+                    <button type="submit" class="btn-ghost"><i class="fa-solid fa-arrow-right-from-bracket"></i> 로그아웃
+                    </button>
+                </form>
+            </div>
+        </section>
+    </sec:authorize>
+
+    <!-- HERO -->
+    <section class="hero card">
+        <%-- 배경 영상 --%>
+        <video class="hero-video" autoplay loop muted playsinline>
+            <source src="${pageContext.request.contextPath}/images/main/21116-315137080_small.mp4" type="video/mp4">
+            브라우저가 비디오 태그를 지원하지 않습니다.
+        </video>
+
+        <div class="hero-inner">
+            <div class="hero-eyebrow">
+                <i class="fa-solid fa-chart-line"></i>
+                대전 상권 데이터로 보는 창업 인사이트
+            </div>
+            <h1>지역·업종 한 번에 검색하고<br/>수요·경쟁을 빠르게 파악하세요</h1>
+            <p>추천 지역:
+                <a href="${pageContext.request.contextPath}/market/simple?query=오류동" class="chip"><i
+                        class="fa-regular fa-lightbulb"></i> 오류동</a>
+                <a href="${pageContext.request.contextPath}/market/simple?query=대흥동" class="chip"><i
+                        class="fa-regular fa-lightbulb"></i> 대흥동</a>
+                <a href="${pageContext.request.contextPath}/market/simple?query=관평동" class="chip"><i
+                        class="fa-regular fa-lightbulb"></i> 관평동</a>
+                <a href="${pageContext.request.contextPath}/market/simple?query=학하동" class="chip"><i
+                        class="fa-regular fa-lightbulb"></i> 학하동</a>
+            </p>
+
+            <form class="searchbar mt-2" action="${contextPath}/market/simple" method="get" role="search"
+                  aria-label="상권 간단 검색">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="text" name="query" placeholder="관심있는 창업 아이템이나 지역을 검색해보세요. (예: 유성구 음식점)"
+                       aria-label="검색어 입력">
+                <button type="submit">
+                    검색
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- 1행: 배너/통계 -->
+    <section class="grid grid-2 mt-3">
+        <!-- 배너 카드 -->
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-solid fa-bullhorn"></i> 창업 지원 소식</h2>
+            <p class="section-desc">대전광역시 공고·보조금·교육 소식을 확인하세요.</p>
+            <!-- 실제 배너 이미지 경로로 교체 -->
+            <div class="cover" style="background-image:url('/images/banner/default.jpg');"></div>
+            <div class="actions">
+                <a href="#" class="btn-ghost"><i class="fa-solid fa-circle-info"></i> 자세히 보기</a>
+                <a href="/stamp-tour" class="btn-ghost"><i class="fa-solid fa-map-location-dot"></i> 스탬프 여행</a>
+            </div>
+        </article>
+
+        <!-- 통계 카드 -->
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-solid fa-chart-column"></i> 상업 통계</h2>
+            <p class="section-desc">업종별 사업체 수, 매출 추이 데이터</p>
+            <a href="${contextPath}/biz-stats/chart" aria-label="상업 통계 그래프 자세히 보기">
+		        <div id="stats-svg-container" class="cover d-flex align-items-center justify-content-center" style="background: #f6f8fb url('/images/main/chart1.png') no-repeat center/contain; border:1px dashed #dbe1ea;">
+		        </div>
+		    </a>
+            <div class="actions">
+                <a href="#" class="btn-ghost"><i class="fa-regular fa-file-lines"></i> 리포트 보기</a>
+                <a href="#" class="btn-ghost"><i class="fa-solid fa-arrow-trend-up"></i> 인사이트</a>
+            </div>
+        </article>
+    </section>
+
+    <!-- 2행: 스토리/커뮤니티 -->
+    <section class="grid grid-2 mt-3">
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-solid fa-stamp"></i> 스탬프 여행 in 대전</h2>
+            <p class="section-desc">명소를 따라 성공 스토리를 만나고, 상권의 특성을 체험하세요.</p>
+            <div class="actions">
+                <a href="/stamp-tour" class="btn-ghost"><i class="fa-solid fa-route"></i> 코스 보기</a>
+                <a href="/reviews" class="btn-ghost"><i class="fa-regular fa-comment"></i> 후기 모아보기</a>
+            </div>
+        </article>
+
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-solid fa-people-group"></i> 업종별 커뮤니티</h2>
+            <p class="section-desc">같은 업종, 같은 지역과 정보를 나누세요.</p>
+            <div class="actions">
+                <a href="/board/list" class="btn-ghost"><i class="fa-regular fa-rectangle-list"></i> 게시판</a>
+                <a href="/chat" class="btn-ghost"><i class="fa-regular fa-message"></i> 채팅 참여</a>
+            </div>
+        </article>
+    </section>
+
+    <!-- 3행: 업종 예시 카드 -->
+    <section class="card mt-3 p-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-1">
+            <h2 class="section-title m-0"><i class="fa-solid fa-store"></i> 어떤 매장처럼 창업하고 싶나요?</h2>
+            <span class="chip"><i class="fa-regular fa-compass"></i> 카테고리별 빠른 탐색</span>
+        </div>
+        <p class="section-desc px-1">관심 업종 카드를 눌러 예시 상권과 벤치마크 포인트를 확인하세요.</p>
+        <div class="examples">
+            <a href="/category/cafe" class="example-card">분위기 좋은 카페</a>
+            <a href="/category/restaurant" class="example-card">특색있는 맛집</a>
+            <a href="/category/studio" class="example-card">나만의 공방</a>
+            <a href="/category/etc" class="example-card">기타</a>
+        </div>
+    </section>
+
+    <!-- 4행: 후기 섹션 -->
+    <section class="grid grid-2 mt-3">
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-regular fa-star"></i> 생생한 창업 후기</h2>
+            <p class="section-desc">선배 창업가들의 노하우와 실패담까지 한 번에.</p>
+            <div class="actions">
+                <a href="/reviews" class="btn-ghost"><i class="fa-regular fa-note-sticky"></i> 후기 게시판 가기</a>
+            </div>
+        </article>
+
+        <article class="infocard card">
+            <h2 class="section-title"><i class="fa-solid fa-circle-nodes"></i> 데이터로 비교하기</h2>
+            <p class="section-desc">후기만 믿지 말고, 실제 지표로 상권을 비교해보세요.</p>
+            <div class="actions">
+                <a href="${contextPath}/market/simple" class="btn-ghost"><i
+                        class="fa-solid fa-magnifying-glass-chart"></i> 간단 분석</a>
+            </div>
+        </article>
+    </section>
+
+</div>
+
+<jsp:include page="/WEB-INF/views/include/footer.jsp"/>
+
+<jsp:include page="/WEB-INF/views/include/chatbot.jsp"/>
+
+<!-- 스크립트 자리 -->
+<script>
+    /* 차트 초기화 붙이는 자리
+       예) Highcharts / Chart.js
+    */
+</script>
+</body>
+</html>

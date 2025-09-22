@@ -1,0 +1,812 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>${bizInfo.bizName} 커뮤니티 - 대전 상권 데이터 포털</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <link rel="stylesheet" href="/css/mypagestyle.css">
+    <style>
+        /* 기본 레이아웃 */
+        .keyword-container {
+            max-width: 1400px;
+            margin: 50px auto;
+            padding: 0 20px;
+        }
+
+        .mypage-header {
+            margin-top: 20px;
+            margin-bottom: 40px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 20px;
+            font-family: 'GongGothicMedium', sans-serif;
+        }
+
+        .board-area {
+            flex: 3; /* 3:1 비율로 왼쪽이 더 넓게 */
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-area {
+            flex: 1;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 게시판 스타일 */
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .board-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .board-table th, .board-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+            text-align: center;
+        }
+
+        .board-table th {
+            background-color: #f8f9fa;
+        }
+
+        .board-table .title {
+            text-align: left;
+        }
+
+        .board-table .title a {
+            text-decoration: none;
+            color: #333;
+        }
+
+        .board-table .title a:hover {
+            text-decoration: underline;
+        }
+
+        /* 채팅창 스타일 */
+        .chat-header {
+            text-align: center;
+            font-weight: bold;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            margin: 10px 0;
+            padding: 10px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 5px;
+        }
+
+        .chat-input-area textarea {
+            flex-grow: 1;
+            resize: none;
+        }
+
+        /* ArticlePage 페이징 스타일 (Bootstrap 클래스 모방) */
+        .pagination {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .page-item {
+            margin: 0 2px;
+        }
+
+        .page-link {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        .page-item.active .page-link {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .page-item.disabled .page-link {
+            color: #6c757d;
+            background-color: #fff;
+            border-color: #dee2e6;
+        }
+        
+        /* 새 글 작성 폼 스타일 */
+        .post-form-container {
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .post-form-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .post-form-container input[type="text"],
+        .post-form-container textarea {
+            width: calc(100% - 24px); /* Adjust for padding */
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+            box-sizing: border-box; /* Include padding in width */
+        }
+
+        .post-form-container textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .post-form-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .post-form-buttons button,
+        .post-form-buttons .btn-cancel {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .post-form-buttons .btn-submit {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .post-form-buttons .btn-submit:hover {
+            background-color: #0056b3;
+        }
+
+        .post-form-buttons .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+            text-decoration: none; /* For the anchor tag */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .post-form-buttons .btn-cancel:hover {
+            background-color: #5a6268;
+        }
+
+        /* "새 글 작성" 버튼 스타일 */
+        .board-header #writePostBtn {
+            padding: 10px 20px;
+            background-color: #28a745; /* Green color for add */
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .board-header #writePostBtn:hover {
+            background-color: #218838;
+        }
+
+        /* 메시지 박스 스타일 */
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            text-align: center;
+            min-width: 300px;
+            border: 1px solid #ddd;
+        }
+        .message-box-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        .message-box button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .message-box button:hover {
+            background-color: #0056b3;
+        }
+        
+    </style>
+</head>
+<body>
+<jsp:include page="/WEB-INF/views/include/top.jsp"/>
+
+<div class="keyword-container">
+    <div class="mypage-header">
+        <h2 style="display: flex; align-items: center; gap: 8px; position: relative;">
+            <c:out value="${bizInfo.bizName}" /> 커뮤니티
+            <span style="position: relative;">
+    <i id="help-icon" class="fas fa-question-circle"
+       style="font-size: 24px; color: #3498db; cursor: pointer;"></i>
+    <div id="tooltip-box">
+        SNS 키워드 뭐시기 암튼 설명
+    </div>
+  </span>
+        </h2>
+        <c:if test="${not empty errorMessage}">
+            <p style="color: red;">${errorMessage}</p>
+        </c:if>
+    </div>
+    <div class="main-container" style="display: flex;">
+        <div class="board-area">
+<div class="board-header">
+                <h3 style="margin: 0;">게시판</h3>
+                <button id="writePostBtn">새 글 작성</button>
+            </div>
+
+            <div id="board-list-view">
+                <div id="board-content">
+                    </div>
+                <div id="pagination-area">
+                    </div>
+            </div>
+
+            <div id="post-form-view" style="display: none;">
+                </div>
+
+            <div id="post-detail-view" style="display: none;">
+                </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">${chatRoom.roomName}</div>
+            <div class="chat-messages" id="chatMessages">
+                <p>채팅 기능은 WebSocket으로 구현될 예정. 
+                <br/><br/>게시판 화면과 관계없이 채팅창 화면은 그대로 유지되어야 하기에 
+                <br/><br/>게시글 조회, 생성, 수정, 삭제 등 모든 처리는 비동기 방식(AJAX)으로 처리해주세요.
+                <br/><br/> boardAndChat.jsp 페이지 하나로 처리하는 SPA방식으로 설계함.
+				<br/><br/>(REACT 수업시간에 연습했던 방식과 동일)</p>
+            </div>
+            <div class="chat-input-area">
+                <textarea id="chatInput" rows="3"></textarea>
+                <button id="chatSendBtn">전송</button>
+            </div>
+        </div>
+    </div>
+</div>
+<jsp:include page="/WEB-INF/views/include/footer.jsp"/>
+<script src="https://cdn.ckeditor.com/ckeditor5/31.1.0/classic/ckeditor.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // JSP 변수들을 JavaScript 변수로 안전하게 전달 (JSP EL을 JavaScript 변수에 할당)
+        const contextPath = '<c:out value="${pageContext.request.contextPath}" />';
+        const bizCodeId = '<c:out value="${bizInfo.bizCodeId}" />';
+        const bizName = '<c:out value="${bizInfo.bizName}" />';
+        const loginUserId = '<c:out value="${loginUser.userId}" />';
+        const loginUserRole = '<c:out value="${loginUser.userRole}" />';
+
+        // DOM 요소 캐싱
+        const boardListView = document.getElementById('board-list-view');
+        const postFormView = document.getElementById('post-form-view');
+        const postDetailView = document.getElementById('post-detail-view');
+        const boardContentDiv = document.getElementById('board-content');
+        const paginationAreaDiv = document.getElementById('pagination-area');
+        const writePostBtn = document.getElementById('writePostBtn');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const chatSendBtn = document.getElementById('chatSendBtn');
+
+        let editor; // CKEditor 인스턴스를 저장할 변수
+        let currentPostId = null; // 수정 시 현재 게시글 ID 저장용
+
+        // 메시지 박스 표시 함수
+        const showMessageBox = (message, type = 'info', callback = null) => {
+            const existingOverlay = document.querySelector('.message-box-overlay');
+            if (existingOverlay) existingOverlay.remove();
+            const overlay = document.createElement('div');
+            overlay.className = 'message-box-overlay';
+            document.body.appendChild(overlay);
+            const messageBox = document.createElement('div');
+            messageBox.className = 'message-box';
+            messageBox.innerHTML = `<p>${message}</p><button id="messageBoxCloseBtn">확인</button>`;
+            document.body.appendChild(messageBox);
+            document.getElementById('messageBoxCloseBtn').onclick = () => {
+                messageBox.remove();
+                overlay.remove();
+                if (callback) callback();
+            };
+        };
+
+        // 뷰 전환 함수
+        const showView = (viewId) => {
+            boardListView.style.display = 'none';
+            postFormView.style.display = 'none';
+            postDetailView.style.display = 'none';
+            if (viewId === 'list') {
+                boardListView.style.display = 'block';
+            } else if (viewId === 'form') {
+                postFormView.style.display = 'block';
+            } else if (viewId === 'detail') {
+                postDetailView.style.display = 'block';
+            }
+        };
+
+        // 게시판 목록을 로딩하고 화면에 그리는 함수
+        const showPostList = (currentPage = 1) => {
+            showView('list');
+            const url = `${contextPath}/api/comm/free/${bizCodeId}/posts?currentPage=${currentPage}`;
+            console.log(`[게시판 목록] API 호출 시작: ${url}`);
+            fetch(url)
+                .then(response => {
+                    console.log(`[게시판 목록] API 응답 수신, 상태 코드: ${response.status}`);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(pageData => {
+                    console.log("[게시판 목록] API 응답 데이터:", pageData);
+                    let postHtml = `
+                        <table class="board-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:10%;">번호</th>
+                                    <th style="width:50%;">제목</th>
+                                    <th style="width:15%;">작성자</th>
+                                    <th style="width:15%;">작성일</th>
+                                    <th style="width:10%;">조회수</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    if (pageData.content && pageData.content.length > 0) {
+                        console.log(`[게시판 목록] 게시글 ${pageData.content.length}개 발견`);
+                        pageData.content.forEach(post => {
+                            const createdDate = new Date(post.createdAt).toLocaleDateString('ko-KR');
+                            postHtml += `
+                                <tr>
+                                    <td>${post.postId}</td>
+                                    <td class="title">
+                                        <a href="#" class="post-title-link" data-post-id="${post.postId}">
+                                            ${post.title}
+                                        </a>
+                                    </td>
+                                    <td>${post.userId}</td>
+                                    <td>${createdDate}</td>
+                                    <td>${post.viewCount}</td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        console.log("[게시판 목록] 게시글 없음");
+                        postHtml += '<tr><td colspan="5">게시글이 없습니다.</td></tr>';
+                    }
+                    postHtml += '</tbody></table>';
+                    boardContentDiv.innerHTML = postHtml;
+                    paginationAreaDiv.innerHTML = pageData.pagingArea || '';
+                })
+                .catch(error => {
+                    console.error("[게시판 로딩 오류]:", error);
+                    boardContentDiv.innerHTML = '<p>게시판을 불러오는 중 오류가 발생했습니다.</p>';
+                    showMessageBox('게시판 로딩 중 오류가 발생했습니다.');
+                });
+        };
+
+        // 새 글 작성 폼을 표시하는 함수 (CKEditor 적용)
+        const showPostForm = (post = null) => {
+            showView('form');
+            const isEditMode = post !== null;
+            const formTitle = isEditMode ? '게시글 수정' : '새 글 작성';
+            const submitBtnText = isEditMode ? '수정' : '등록';
+            postFormView.innerHTML = `
+                <div class="post-form-container">
+                    <h1>${formTitle}</h1>
+                    <p><strong>카테고리:</strong> ${bizName}</p>
+                    <hr>
+                    <form id="postForm">
+                        <div>
+                            <label for="postTitle">제목:</label><br>
+                            <input type="text" id="postTitle" name="title" value="${post ? post.title : ''}" required>
+                        </div>
+                        <br>
+                        <div>
+                            <label for="ckeditor-content">내용:</label><br>
+                            <div id="ckeditor-container"></div>
+                            <textarea id="ckeditor-content" name="content" style="display: none;"></textarea>
+                        </div>
+                        <hr>
+                        <div class="post-form-buttons form-buttons">
+                            <button type="submit" class="btn-primary">${submitBtnText}</button>
+                            <button type="button" id="cancelPostBtn" class="btn-secondary">취소</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            ClassicEditor
+                .create(document.querySelector('#ckeditor-container'), {
+                    initialData: post ? post.content : ''
+                })
+                .then(newEditor => {
+                    editor = newEditor;
+                })
+                .catch(error => {
+                    console.error('CKEditor 초기화 중 오류 발생:', error);
+                    showMessageBox('에디터 로딩 중 오류가 발생했습니다.');
+                });
+            document.getElementById('postForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const title = document.getElementById('postTitle').value.trim();
+                const content = editor.getData();
+                if (!title || !content.trim()) {
+                    showMessageBox('제목과 내용을 모두 입력해주세요.');
+                    return;
+                }
+                const formData = new FormData();
+                formData.append('title', title);
+                formData.append('content', content);
+                formData.append('bizCodeId', bizCodeId);
+                if (isEditMode) {
+                    formData.append('postId', post.postId);
+                }
+                const url = isEditMode ? `${contextPath}/api/comm/free/posts/${post.postId}` : `${contextPath}/api/comm/free/posts`;
+                const method = isEditMode ? 'PUT' : 'POST';
+                fetch(url, {
+                    method: method,
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.message || (isEditMode ? '게시글 수정 실패' : '게시글 작성 실패'));
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showMessageBox(`게시글이 성공적으로 ${isEditMode ? '수정' : '작성'}되었습니다!`, 'success', function() {
+                        showPostList(1);
+                    });
+                })
+                .catch(error => {
+                    console.error('게시글 처리 오류:', error);
+                    showMessageBox('게시글 처리 중 오류가 발생했습니다: ' + error.message, 'error');
+                });
+            });
+            document.getElementById('cancelPostBtn').addEventListener('click', function () {
+                showPostList();
+            });
+        };
+
+        // 게시글 상세보기를 표시하는 함수
+        const showPostDetail = (postId) => {
+            showView('detail');
+            currentPostId = postId;
+            fetch(`${contextPath}/api/comm/free/posts/${postId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('게시글을 불러올 수 없습니다.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const post = data.post;
+                    const comments = data.comments || [];
+                    const createdDate = new Date(post.createdAt).toLocaleDateString('ko-KR');
+                    const isPostAuthor = loginUserId === post.userId;
+                    const isAdmin = loginUserRole === 'ROLE_ADMIN';
+                    let postActionButtons = '<button id="backToListBtn" class="btn-secondary">목록으로</button>';
+                    if (isPostAuthor || isAdmin) {
+                        if (isPostAuthor) {
+                            postActionButtons += `<button id="editPostBtn" class="btn-primary">수정</button>`;
+                        }
+                        postActionButtons += `<button id="deletePostBtn" class="btn-danger">삭제</button>`;
+                    }
+                    let commentsHtml = '';
+                    if (comments.length > 0) {
+                        comments.forEach(comment => {
+                            const isCommentAuthor = loginUserId === comment.userId;
+                            const canDeleteComment = isCommentAuthor || isPostAuthor || isAdmin;
+                            const formattedDate = new Date(comment.createdAt).toLocaleDateString('ko-KR');
+                            let deleteBtn = '';
+                            if (canDeleteComment) {
+                                deleteBtn = `<button class="delete-comment-btn" data-comment-id="${comment.commentId}">삭제</button>`;
+                            }
+                            commentsHtml += `
+                                <div class="comment-item">
+                                    <div class="comment-header">
+                                        <strong>${comment.userId}</strong>
+                                        <small>(${formattedDate})</small>
+                                    </div>
+                                    <div class="comment-content">${comment.content}</div>
+                                    <div class="comment-actions">
+                                        ${deleteBtn}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        commentsHtml = `<p>아직 댓글이 없습니다.</p>`;
+                    }
+                    let commentInputSection = '';
+                    if (loginUserId) {
+                        commentInputSection = `
+                            <div class="comment-input-area">
+                                <textarea id="commentContent" placeholder="댓글을 입력하세요..." rows="3"></textarea>
+                                <button id="submitCommentBtn">댓글 등록</button>
+                            </div>
+                        `;
+                    } else {
+                        commentInputSection = `<p>로그인 후 댓글을 작성할 수 있습니다.</p>`;
+                    }
+                    postDetailView.innerHTML = `
+                        <div class="post-detail-container">
+                            <h1>${post.title}</h1>
+                            <div class="post-info">
+                                <p>작성자: ${post.userId} | 작성일: ${createdDate} | 조회수: ${post.viewCount}</p>
+                            </div>
+                            <hr>
+                            <div class="post-content">${post.content}</div>
+                            <hr>
+                            <div class="post-actions form-buttons">${postActionButtons}</div>
+                            <div class="comments-section">
+                                <h3>댓글 (${comments.length})</h3>
+                                <div id="comments-list">${commentsHtml}</div>
+                                ${commentInputSection}
+                            </div>
+                        </div>`;
+                    document.getElementById('backToListBtn').addEventListener('click', () => showPostList());
+                    if (isPostAuthor) {
+                        document.getElementById('editPostBtn').addEventListener('click', () => showPostForm(post));
+                        document.getElementById('deletePostBtn').addEventListener('click', () => deletePost(post.postId));
+                    } else if (isAdmin) {
+                        document.getElementById('deletePostBtn').addEventListener('click', () => deletePost(post.postId));
+                    }
+                    const commentsListDiv = document.getElementById('comments-list');
+                    commentsListDiv.addEventListener('click', (e) => {
+                        if (e.target.classList.contains('delete-comment-btn')) {
+                            const commentId = e.target.dataset.commentId;
+                            deleteComment(commentId, postId);
+                        }
+                    });
+                    if (loginUserId && document.getElementById('submitCommentBtn')) {
+                        document.getElementById('submitCommentBtn').addEventListener('click', () => submitComment(postId));
+                    }
+                })
+                .catch(error => {
+                    console.error('게시글 상세 조회 오류:', error);
+                    postDetailView.innerHTML = `
+                        <div class="post-detail-container">
+                            <p>게시글을 불러오는 중 오류가 발생했습니다.</p>
+                            <div class="post-actions form-buttons">
+                                <button id="backToListBtn" class="btn-secondary">목록으로</button>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('backToListBtn').addEventListener('click', () => showPostList());
+                });
+        };
+
+        // 게시글 삭제 함수
+        const deletePost = (postId) => {
+            if (confirm('정말로 이 게시글을 삭제하시겠습니까?')) {
+                fetch(`${contextPath}/api/comm/free/posts/${postId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.message || '게시글 삭제 실패'); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showMessageBox('게시글이 성공적으로 삭제되었습니다.', 'success', () => showPostList(1));
+                })
+                .catch(error => {
+                    showMessageBox('게시글 삭제 중 오류가 발생했습니다: ' + error.message, 'error');
+                });
+            }
+        };
+
+        // 댓글 등록 함수
+        const submitComment = (postId) => {
+            const commentContent = document.getElementById('commentContent').value.trim();
+            if (!commentContent) {
+                showMessageBox('댓글 내용을 입력해주세요.');
+                return;
+            }
+            fetch(`${contextPath}/api/comm/free/posts/${postId}/comments`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    content: commentContent,
+                    userId: loginUserId,
+                    postId: postId
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => { throw new Error(err.message || '댓글 작성 실패'); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                showMessageBox('댓글이 성공적으로 등록되었습니다.', 'success', () => showPostDetail(postId));
+            })
+            .catch(error => {
+                showMessageBox('댓글 작성 중 오류가 발생했습니다: ' + error.message, 'error');
+            });
+        };
+
+        // 댓글 삭제 함수
+        const deleteComment = (commentId, postId) => {
+            if (confirm('정말로 이 댓글을 삭제하시겠습니까?')) {
+                fetch(`${contextPath}/api/comm/free/comments/${commentId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.message || '댓글 삭제 실패'); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showMessageBox('댓글이 성공적으로 삭제되었습니다.', 'success', () => showPostDetail(postId));
+                })
+                .catch(error => {
+                    showMessageBox('댓글 삭제 중 오류가 발생했습니다: ' + error.message, 'error');
+                });
+            }
+        };
+
+        // 새 글 작성 버튼 이벤트 리스너
+        if (writePostBtn) {
+            writePostBtn.addEventListener('click', function() {
+                showPostForm();
+            });
+        }
+
+        // 최초 페이지 로딩
+        showPostList(1);
+
+        // 페이징 이벤트 위임
+        paginationAreaDiv.addEventListener('click', function (event) {
+            if (event.target.tagName === 'A' && event.target.classList.contains('page-link')) {
+                event.preventDefault();
+                const targetUrl = event.target.getAttribute('href');
+                const urlParams = new URLSearchParams(targetUrl.split('?')[1]);
+                const currentPage = urlParams.get('currentPage');
+                showPostList(currentPage);
+            }
+        });
+
+        // 게시글 제목 클릭 이벤트 위임
+        boardContentDiv.addEventListener('click', function(event) {
+            if (event.target.tagName === 'A' && event.target.classList.contains('post-title-link')) {
+                event.preventDefault();
+                const postId = event.target.dataset.postId;
+                showPostDetail(postId);
+            }
+        });
+
+        // WebSocket 채팅 기능
+        const loginUserNickname = '${loginUser.nickname}' || 'Guest';
+
+        if ("WebSocket" in window) {
+            const wsUrl = `ws://${window.location.host}${contextPath}/chat/${bizCodeId}`;
+            const websocket = new WebSocket(wsUrl);
+
+            websocket.onopen = function(event) {
+                console.log("WebSocket 연결 성공", event);
+                const messageElement = document.createElement('p');
+                messageElement.textContent = "[시스템] 채팅방에 연결되었습니다.";
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            websocket.onmessage = function(event) {
+                const message = JSON.parse(event.data);
+                const messageElement = document.createElement('p');
+                messageElement.textContent = `${message.sender}: ${message.message}`;
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            websocket.onclose = function(event) {
+                console.log("WebSocket 연결 종료", event);
+                const messageElement = document.createElement('p');
+                messageElement.textContent = "[시스템] 채팅방 연결이 종료되었습니다.";
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            websocket.onerror = function(error) {
+                console.error("WebSocket 오류 발생", error);
+                const messageElement = document.createElement('p');
+                messageElement.textContent = "[시스템] 채팅 오류 발생!";
+                messageElement.style.color = 'red';
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            if (chatSendBtn) {
+                chatSendBtn.addEventListener('click', function() {
+                    const message = chatInput.value.trim();
+                    if (message !== '') {
+                        const chatMessage = {
+                            sender: loginUserNickname,
+                            message: message
+                        };
+                        websocket.send(JSON.stringify(chatMessage));
+                        chatInput.value = '';
+                    }
+                });
+            }
+
+            if (chatInput) {
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if (chatSendBtn) chatSendBtn.click();
+                    }
+                });
+            }
+
+        } else {
+            if (chatMessages) {
+                const messageElement = document.createElement('p');
+                messageElement.textContent = "죄송합니다. 이 브라우저는 WebSocket을 지원하지 않습니다.";
+                messageElement.style.color = 'red';
+                chatMessages.appendChild(messageElement);
+            }
+        }
+    });
+</script>
+</body>
+</html>

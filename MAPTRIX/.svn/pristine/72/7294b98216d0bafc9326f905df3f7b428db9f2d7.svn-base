@@ -1,0 +1,412 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <jsp:include page="/WEB-INF/views/include/top.jsp" />
+    <title>테스트 결과</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            margin: 0; 
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 1100px; /* 전체 컨테이너 너비 확장 */
+            background-color: #fff; 
+            padding: 40px; 
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+            text-align: center;
+            margin: 0 auto;
+        }
+        .result-title {
+            font-size: 2.5em; 
+            font-weight: bold; 
+            color: #0056b3; 
+            margin-bottom: 15px;
+        }
+        /* 이미지 컨테이너 스타일 */
+        .result-image-container {
+            margin: 20px auto 30px auto; /* 위, 좌우 여백, 아래 여백 */
+            max-width: 350px; /* 이미지 컨테이너 최대 너비 */
+            text-align: center; /* 이미지 중앙 정렬 */
+        }
+        .result-image-container img {
+            max-width: 100%; /* 부모 컨테이너에 맞춰 크기 조절 */
+            height: auto;
+            display: block; /* 이미지 하단의 불필요한 공백 제거 */
+            margin: 0 auto; /* 이미지 자체를 중앙 정렬 */         
+        }
+        .result-type-description {
+            margin-bottom: 30px;
+        }
+        .result-type-description h2 {
+            font-size: 1.8em; color: #333; margin-bottom: 10px;
+        }
+        .result-type-description p {
+            font-size: 1.1em; 
+            line-height: 1.6; 
+            color: #555;
+            background-color: #f9f9f9; 
+            padding: 20px; 
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .content-area {
+            display: flex; 
+            justify-content: center;
+            align-items: flex-start; 
+            gap: 40px; 
+            margin-top: 30px;
+            margin-bottom: 40px; 
+        }
+        .chart-container {
+            flex: 1; 
+            max-width: 450px; 
+            min-width: 300px; 
+            height: 400px; 
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+        }
+		.score-board {
+		  flex: 1.2;
+		  display: flex;
+		  justify-content: space-around;
+		  background-color: #f9f9f9;
+		  padding: 20px;
+		  border-radius: 8px;
+		  border: 1px solid #eee;
+		}
+		.score-item {
+		  flex: 1;
+		  text-align: center;
+		}
+        .score-item:last-child {
+            margin-bottom: 0; 
+        }
+        .score-item h4 {
+            margin: 0 0 5px 0; color: #555; font-size: 1em;
+        }
+        .score-item p {
+            margin: 0; font-size: 1.5em; font-weight: bold; color: #007bff;
+        }
+
+        .button-container {
+            text-align: center; margin-top: 30px;
+        }
+        .button-container a, .button-container button {
+            display: inline-block; padding: 12px 30px;
+            border-radius: 25px; text-decoration: none; font-size: 1.1em; font-weight: bold; transition: background-color 0.3s ease;
+            margin: 0 7.5px; 
+        }
+        .button-container a {
+            background-color: #28a745; color: white;
+        }
+        .button-container a:hover {
+            background-color: #218838;
+        }
+        .button-container button {
+            background-color: #dc3545; color: white; border: none; cursor: pointer;
+        }
+        .button-container button:hover {
+            background-color: #c82333;
+        }
+        
+        /* 사이트 유도 배너 스타일 */
+        .site-cta-banner {
+            background-color: #F9F7EF;
+            padding: 30px;
+            border-radius: 8px;
+            margin-top: 40px; /* 위쪽 요소와의 간격 */
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .site-cta-banner h3 {
+            font-size: 1.5em;
+            color: black;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+        .site-cta-banner p {
+            font-size: 1.1em;
+            color: #6d4c41; /* 부드러운 갈색 계열 */
+            line-height: 1.4;
+            margin-bottom: 25px;
+        }
+        .site-cta-button {
+            display: inline-block;
+            background-color: #FFB366; /* 주황색 */
+            color: white;
+            padding: 12px 35px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .site-cta-button:hover {
+            background-color: #ef6c00; /* 좀 더 진한 주황색 */
+            transform: translateY(-2px);
+        }
+
+        /* 반응형 디자인 추가 */
+        @media (max-width: 768px) {
+            .content-area {
+                flex-direction: column; 
+                align-items: center; 
+                gap: 20px;
+            }
+            .chart-container, .score-board {
+                flex: none; 
+                width: 90%; 
+                max-width: none;
+                padding-left: 0;
+            }
+            .score-board {
+                flex-direction: row; 
+                flex-wrap: wrap; 
+                justify-content: space-around;
+            }
+            .score-item {
+                width: 45%; 
+                margin-bottom: 15px;
+            }
+        }
+        
+        /* 주의 문구 스타일 */
+        .disclaimer-text {
+            font-size: 0.9em;
+            color: #777;
+            text-align: center;
+            margin: 20px auto 30px auto; /* 위, 좌우 여백, 아래 여백 */
+            max-width: 1000px; /* 문구의 최대 너비 */
+            line-height: 1.5;
+        }
+        .disclaimer-text .highlight-char {
+            color: red; /* 당구장 문자 빨간색으로 강조 */
+            font-weight: bold;
+        }
+        
+        /* 인쇄 시 특정 요소 숨기기 */
+        @media print {
+	        .progress-bar-container, /* 진행바 컨테이너 */
+	        .button-container,        /* 결과 보기 버튼 (test.jsp의 버튼 컨테이너) */
+	        .start-test-button-container, /* 테스트 시작 버튼 (testMain.jsp의 버튼 컨테이너) */
+	         {
+	            display: none !important;
+	        }
+	        /* PDF로 출력될 때 컨테이너의 너비나 여백을 조정할 수도 있습니다. */
+	        .container {
+	            max-width: 100%; /* 인쇄 시 최대 너비를 100%로 설정하여 잘림 방지 */
+	            padding: 0;      /* 여백을 없애서 내용이 더 넓게 보이도록 */
+	            box-shadow: none; /* 그림자 효과 제거 */
+	            border-radius: 0; /* 테두리 둥글게 하는 효과 제거 */
+	        }
+	        /* 컨테이너 및 body의 여백/패딩 조정 */
+	        body {
+	            margin: 0 !important; /* body의 외부 여백 제거 */
+	            padding: 0 !important; /* body의 내부 여백 제거 */
+	        }
+	        .container {
+	            max-width: 100% !important; /* 인쇄 시 최대 너비를 100%로 설정 */
+	            padding: 0 !important;      /* 컨테이너의 내부 여백 제거 */
+	            box-shadow: none !important; /* 그림자 효과 제거 */
+	            border-radius: 0 !important; /* 테두리 둥글게 하는 효과 제거 */
+	            margin: 0 auto !important; /* 중앙 정렬 유지 (필요시) */
+	        }
+	        h1 {
+	            margin-top: 20px !important; /* 제목 상단 여백을 인쇄에 적합하게 조정 (예시: 20px) */
+	            margin-bottom: 20px !important; /* 제목 하단 여백 조정 */
+	            font-size: 1.8em !important; /* 제목 글씨 크기도 필요에 따라 조정 */
+	        }
+	        /* 결과 페이지의 핵심 콘텐츠 영역 (예: 진단 결과, 레이더 차트, 점수표 등)에 상단 여백이 있다면 그것도 조정 */
+	        .result-content-section { /* 실제 testResult.jsp의 결과 콘텐츠를 감싸는 클래스나 ID가 있다면 */
+	             padding-top: 0 !important;
+	             margin-top: 0 !important;
+	        }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+	<%-- 진행바 포함 (현재 3단계) --%>
+    <jsp:include page="/WEB-INF/views/startup/test/testProgressBar.jsp">
+        <jsp:param name="step" value="3" />
+    </jsp:include>
+
+    <h1 class="result-title">테스트 결과</h1>
+    
+    <div class="result-image-container">
+        <img src="${imagePath}" alt="${resultType} 대표 이미지"> <%-- ⭐ src 속성 변경 --%>
+    </div>
+
+    <div class="result-type-description">
+        <h2>${resultType}</h2>
+        <p>${resultDesc}</p>
+    </div>
+
+    <div class="content-area">
+        <div class="chart-container">
+            <canvas id="myRadarChart"></canvas>
+        </div>
+    </div>
+    
+    <div class="score-board">
+        <div class="score-item">
+            <h4>시장 분석</h4>
+            <p>${marketScore}점</p>
+        </div>
+        <div class="score-item">
+            <h4>계획과 자금</h4>
+            <p>${planScore}점</p>
+        </div>
+        <div class="score-item">
+            <h4>홍보와 고객</h4>
+            <p>${prScore}점</p>
+        </div>
+        <div class="score-item">
+            <h4>마음가짐</h4>
+            <p>${mindsetScore}점</p>
+        </div>
+    </div>
+    
+    <div class="site-cta-banner no-print">
+        <h3>더 깊이 있는 통찰이 필요하신가요?</h3>
+        <p>
+				이 창업 체크리스트는 당신의 성공적인 시작을 돕는 소중한 첫걸음입니다. 
+				저희 MAPTRIX 사이트에서 제공하는 다양한 창업 교육, 멘토링 프로그램, 지원 사업 정보를 적극 활용하여 꿈을 현실로 만들어 보세요.
+        </p>
+    </div>
+    
+    <p class="disclaimer-text no-print">
+        <span class="highlight-char">※</span> 본 결과는 고객이 선택한 근거를 기준으로 산출되었으며, 
+        법적효력을 갖는 유권해석이 아니므로 법적증빙자료로 사용 될 수 없음을 알려드립니다.
+    </p>    
+    
+    <div class="button-container no-print">
+        <a href="/start-up/test">테스트 다시하기</a>
+        <button id="downloadPdfBtn">PDF로 저장</button>
+    </div>
+</div>
+
+<script>
+    // Controller에서 넘어온 점수 데이터를 JavaScript 변수로 가져옵니다.
+    const marketScore = ${marketScore};
+    const planScore = ${planScore};
+    const prScore = ${prScore};
+    const mindsetScore = ${mindsetScore};
+
+    // 차트에 표시될 카테고리(축 이름)
+    const labels = [
+        '시장 분석',
+        '계획과 자금',
+        '홍보와 고객',
+        '마음가짐'
+    ];
+
+    // 차트 데이터 (각 카테고리별 점수)
+    const data = {
+        labels: labels,
+        datasets: [{
+            label: '당신의 창업 역량 점수',
+            data: [marketScore, planScore, prScore, mindsetScore],
+            fill: true,
+            backgroundColor: 'rgba(255, 99, 132, 0.2)', // 빨간색 계열 채우기 (투명도 0.2)
+            borderColor: 'rgb(255, 99, 132)',          // 빨간색 계열 테두리
+            pointBackgroundColor: 'rgb(255, 99, 132)', // 빨간색 계열 각 점의 배경
+            pointBorderColor: '#fff',                   // 점 테두리는 흰색
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgb(255, 99, 132)'  // 호버 시 점 테두리도 빨간색
+        }]
+    };
+
+    // 차트 옵션 설정
+    const config = {
+        type: 'radar', 
+        data: data,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false, 
+            elements: {
+                line: {
+                    borderWidth: 3
+                }
+            },
+            scales: {
+                r: {
+                    angleLines: {
+                        display: true 
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)' 
+                    },
+                    pointLabels: {
+                        font: {
+                            size: 14 
+                        },
+                        color: '#333' 
+                    },
+                    suggestedMin: 0, 
+                    suggestedMax: 10, 
+                    ticks: {
+                        stepSize: 2, 
+                        beginAtZero: true,
+                        display: false 
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top', 
+                    labels: {
+                        font: {
+                            size: 14 
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: '창업 역량 자가진단 결과',
+                    font: {
+                        size: 18 
+                    },
+                    color: '#0056b3'
+                }
+            }
+        }
+    };
+
+    const ctx = document.getElementById('myRadarChart').getContext('2d');
+    new Chart(ctx, config);
+
+
+    document.getElementById('downloadPdfBtn').addEventListener('click', function() {
+        const element = document.querySelector('.container');
+
+        const opt = {
+            margin:       10, 
+            filename:     '창업역량진단결과.pdf', 
+            image:        { type: 'jpeg', quality: 0.98 }, 
+            html2canvas:  { scale: 2, logging: true, dpi: 192, letterRendering: true }, 
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } 
+        };
+
+        html2pdf().set(opt).from(element).save();
+    });
+</script>
+</body>
+<jsp:include page="/WEB-INF/views/include/footer.jsp"/>
+</html>

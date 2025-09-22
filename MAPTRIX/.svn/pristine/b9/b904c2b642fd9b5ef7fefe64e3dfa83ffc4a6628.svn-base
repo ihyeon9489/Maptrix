@@ -1,0 +1,21 @@
+package kr.or.ddit.attraction.apply.service.impl;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.attraction.apply.mapper.StBizApplyMapper;
+import kr.or.ddit.attraction.apply.service.StBizApplyService;
+import kr.or.ddit.attraction.apply.vo.StBizApplyVO;
+
+@Service
+public class StBizApplyServiceImp implements StBizApplyService {
+
+    @Autowired
+    private StBizApplyMapper stBizApplyMapper;
+	
+	@Override
+	public int insertStBizApply(StBizApplyVO info) {
+		return stBizApplyMapper.insertStBizApply(info);
+	}
+
+}

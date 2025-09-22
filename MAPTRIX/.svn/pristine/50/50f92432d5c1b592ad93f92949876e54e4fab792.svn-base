@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.attraction.apply.mapper.StBizApplyMapper">
+	<!-- 폼 인서트 -->
+	<insert id="insertStBizApply" parameterType="kr.or.ddit.attraction.apply.vo.StBizApplyVO">
+		INSERT INTO ST_BIZ_APPLY (
+            APPLY_ID,
+            USER_ID,
+            ADMIN_ID,
+            STATUS,
+            MEMO,
+            APPLICATED_AT,
+            ACCEPT_AT,
+            ADDRESS1,
+            ADDRESS2,
+            LON,
+            LAT,
+            ADMIN_CONTACT,
+            ADMIN_EMAIL
+        ) VALUES (
+             SEQ_ST_BIZ_APPLY_ID.NEXTVAL,
+            #{userId},
+            NULL,
+            '처리중',
+            #{memo},
+            SYSDATE,
+            NULL,
+            #{address1},
+            #{address2},
+            #{lon},
+            #{lat},
+            #{adminContact},
+            #{adminEmail}
+        )
+	</insert>
+</mapper>

@@ -1,0 +1,171 @@
+package kr.or.ddit.startup.mt.controller;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import kr.or.ddit.common.code.service.CodeService;
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.startup.mt.service.MentoringService;
+import kr.or.ddit.startup.mt.vo.SuMentPostVO;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Slf4j
+@Controller
+@RequestMapping("/start-up/mt")
+public class MentoringController {
+
+    @Autowired
+    MentoringService mentoringService;
+
+    @Autowired(required = false)
+    CodeService codeService;
+
+    // 멘토링 게시글 list 조회 및 페이징 처리
+    @GetMapping
+    public String mentoringList(
+            @RequestParam(value = "currentPage", defaultValue = "1") int currentPage, // ✔ page → currentPage
+            @RequestParam(required = false) String searchType,   // 분류
+            @RequestParam(required = false) String statusType,   // 접수 여부
+            @RequestParam(required = false) String searchWord,
+            HttpServletRequest request,
+            Model model
+    ) {
+        // 필터 드롭다운용 코드 리스트
+        model.addAttribute("categoryList", codeService.getCodeDetailList("MENTORTAG"));
+        model.addAttribute("statusList", codeService.getCodeDetailList("MTAPPLYTAG"));
+
+        // 페이지 사이즈(한 페이지 게시글 수)
+        final int size = 6;
+
+        // 조회 파라미터 구성
+        Map<String, Object> paramMap = new HashMap<>();
+        // Oracle/RowNum 스타일
+        int startRow = (currentPage - 1) * size + 1;
+        int endRow = currentPage * size;
+        paramMap.put("startRow", startRow);
+        paramMap.put("endRow", endRow);
+
+        paramMap.put("searchType", (searchType == null || searchType.isBlank()) ? null : searchType.trim());
+        paramMap.put("statusType", (statusType == null || statusType.isBlank()) ? null : statusType.trim());
+        if (searchWord != null && !searchWord.isBlank()) {
+            // 컨트롤러에서 %를 붙이면 매퍼는 LIKE #{searchWord} 로만 사용
+            paramMap.put("searchWord", "%" + searchWord.trim() + "%");
+        }
+
+        // 총건수/목록 조회
+        int total = mentoringService.selectTotalCount(paramMap);
+        List<SuMentPostVO> list = (total > 0) ? mentoringService.selectMentoringPostList(paramMap) : java.util.Collections.emptyList();
+
+        // ArticlePage 구성 (공지와 동일 패턴)
+        ArticlePage<SuMentPostVO> articlePage = new ArticlePage<>(total, currentPage, size, list, (searchWord == null ? "" : searchWord.trim()));
+
+        // 페이징 링크에 필터 파라미터 유지
+        StringBuilder keep = new StringBuilder();
+        if (searchType != null && !searchType.isBlank())
+            keep.append("&searchType=").append(java.net.URLEncoder.encode(searchType.trim(), java.nio.charset.StandardCharsets.UTF_8));
+        if (statusType != null && !statusType.isBlank())
+            keep.append("&statusType=").append(java.net.URLEncoder.encode(statusType.trim(), java.nio.charset.StandardCharsets.UTF_8));
+        if (searchWord != null && !searchWord.isBlank())
+            keep.append("&searchWord=").append(java.net.URLEncoder.encode(searchWord.trim(), java.nio.charset.StandardCharsets.UTF_8));
+
+        String baseUrl = request.getRequestURI() + (keep.length() > 0 ? "?" + keep.substring(1) : "");
+        articlePage.setUrl(baseUrl); // ✔ ArticlePage 내부에서 currentPage 파라미터를 붙여 pagingArea 생성한다고 가정
+
+        // 모델 바인딩
+        model.addAttribute("articlePage", articlePage);
+        model.addAttribute("totalRecord", total);  // 상단 "총 게시글 n건"에 사용
+
+        // 선택값 복원
+        model.addAttribute("searchType", searchType);
+        model.addAttribute("statusType", statusType);
+        model.addAttribute("searchWord", searchWord);
+
+        return "startup/mt/menList";
+    }
+
+
+    // 멘토링 게시물 상세보기 및 이전/다음 게시물 정보 조회
+    @GetMapping("/{mentoringId}")
+    public String mentoringDetail(@PathVariable long mentoringId, Model model,
+                                  HttpServletRequest request,
+                                  HttpServletResponse response) {
+
+        // --- 조회수 중복 방지 로직 (쿠키 사용) ---
+        Cookie[] cookies = request.getCookies();
+        boolean isViewed = false;
+        String cookieName = "postView";
+        String cookieValue = "";
+
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (cookie.getName().equals(cookieName)) {
+                    cookieValue = cookie.getValue();
+                    // "postView" 쿠키의 값에 "/게시물ID/" 형태가 포함되어 있는지 확인
+                    if (cookieValue.contains("/" + mentoringId + "/")) {
+                        isViewed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 이 게시물을 처음 본 경우
+        if (!isViewed) {
+            // 1. 조회수 증가 서비스 호출
+            mentoringService.increaseViewCount(mentoringId);
+
+            // 2. 쿠키에 현재 게시물 ID 추가하여 응답에 담기
+            Cookie newCookie = new Cookie(cookieName, cookieValue + "/" + mentoringId + "/");
+            newCookie.setPath("/"); // 쿠키가 사이트 전체에서 유효하도록 설정
+            newCookie.setMaxAge(60 * 60 * 24); // 쿠키 유효기간: 24시간
+            response.addCookie(newCookie);
+        }
+        // --- 조회수 로직 끝 ---
+
+        // 기존 게시물 정보 조회 로직
+        SuMentPostVO post = mentoringService.retrieveMentoringPost(mentoringId);
+        SuMentPostVO prevPost = mentoringService.selectPrevPost(mentoringId);
+        SuMentPostVO nextPost = mentoringService.selectNextPost(mentoringId);
+
+        model.addAttribute("post", post);
+        model.addAttribute("prevPost", prevPost); // 이전 글 
+        model.addAttribute("nextPost", nextPost); // 다음 글
+
+        return "startup/mt/menDetail";
+    }
+
+    // 멘토링 form 
+    @GetMapping("/form")
+    public String mentoringInsertForm() {
+        return "startup/mt/menInsert";
+    }
+
+    // 멘토링 insert
+    @PostMapping
+    public String mentoringInsert(@ModelAttribute SuMentPostVO post, RedirectAttributes redirectAttributes) {
+        post.setUserId("admin@test.com");
+
+        // [수정] Service의 createMentoringPost가 저장된 post의 ID를 반환하도록 설계
+        int result = mentoringService.createMentoringPost(post);
+
+        if (result > 0) {
+            // 성공 시, insert된 post의 ID를 가져와서 redirect 경로에 사용
+            // SuMentPostVO에 selectKey로 postId가 채워져 있어야 함
+            redirectAttributes.addFlashAttribute("message", "게시글이 성공적으로 등록되었습니다.");
+            return "redirect:/start-up/mt/" + post.getPostId();
+        } else {
+            // 실패 처리
+            redirectAttributes.addFlashAttribute("errorMessage", "게시글 등록에 실패했습니다.");
+            return "redirect:/start-up/mt/form";
+        }
+    }
+}

@@ -1,0 +1,122 @@
+package kr.or.ddit.user.my.community.vo;
+
+import java.util.Date;
+import lombok.Data;
+
+/**
+ * 마이페이지 게시판 활동내역 정보를 담기 위한 통합 VO 클래스
+ */
+@Data
+public class MyCommunityVO {
+    
+    // 공통 필드
+    private String activityType;    // 활동 유형: "POST" 또는 "COMMENT"
+    private String boardType;       // 게시판 유형: "FREE", "REVIEW", "NEWS"
+    private String boardName;       // 게시판 한글명: "자유게시판", "창업후기", "뉴스"
+    private int targetId;          // 게시글 ID 또는 댓글 ID
+    private int postId;            // 게시글 ID (댓글의 경우 소속 게시글 ID)
+    private String title;          // 게시글 제목
+    private String content;        // 게시글 내용 또는 댓글 내용 (미리보기용)
+    private String previewContent; // 내용 미리보기 (100자 제한)
+    private Date createdAt;        // 작성일시
+    private Date updatedAt;        // 최종 수정일시
+    private int viewCount;         // 조회수 (게시글만)
+    private String isDeleted;      // 삭제여부
+    
+    // 댓글 전용 필드
+    private Integer parentId;      // 부모 댓글 ID (답글인 경우)
+    private Integer depth;         // 댓글 깊이
+    
+    // 카테고리 정보
+    private String catCodeId;      // 카테고리 코드 ID
+    private String catCodeName;    // 카테고리 한글명
+    private String bizCodeId;      // 업종 코드 ID (자유게시판용)
+    
+    // URL 생성을 위한 필드
+    private String detailUrl;      // 상세보기 URL
+    
+    /**
+     * 내용 미리보기 생성 (100자 제한)
+     */
+    public String getPreviewContent() {
+        if (this.content == null) {
+            return "";
+        }
+        
+        // HTML 태그 제거
+        String plainText = this.content.replaceAll("<[^>]*>", "");
+        
+        if (plainText.length() <= 100) {
+            return plainText;
+        }
+        
+        return plainText.substring(0, 100) + "...";
+    }
+    
+    /**
+     * 상세보기 URL 생성 (수정된 버전)
+     */
+    public String getDetailUrl() {
+        if ("POST".equals(this.activityType)) {
+            switch (this.boardType) {
+                case "FREE":
+                    // 자유게시판: bizCodeId 필요
+                    if (this.bizCodeId != null) {
+                        return "/comm/free/" + this.bizCodeId + "?postId=" + this.postId;
+                    } else {
+                        return "#";
+                    }
+                case "REVIEW":
+                    // 창업후기: catCodeId 필요
+                    if (this.catCodeId != null) {
+                        return "/comm/review/" + this.catCodeId + "?postId=" + this.postId;
+                    } else {
+                        return "#";
+                    }
+                case "NEWS":
+                    // 뉴스 게시글의 경우
+                    return "/comm/news/detail?newsId=" + this.targetId;
+                default:
+                    return "#";
+            }
+        } else if ("COMMENT".equals(this.activityType)) {
+            // 댓글의 경우, 소속 게시글로 이동하고 댓글 위치로 스크롤
+            switch (this.boardType) {
+                case "FREE":
+                    if (this.bizCodeId != null) {
+                        return "/comm/free/" + this.bizCodeId + "?postId=" + this.postId + "#comment-" + this.targetId;
+                    } else {
+                        return "#";
+                    }
+                case "REVIEW":
+                    if (this.catCodeId != null) {
+                        return "/comm/review/" + this.catCodeId + "?postId=" + this.postId + "#comment-" + this.targetId;
+                    } else {
+                        return "#";
+                    }
+                case "NEWS":
+                    return "/comm/news/detail?newsId=" + this.postId + "#comment-" + this.targetId;
+                default:
+                    return "#";
+            }
+        }
+        return "#";
+    }
+    
+    /**
+     * 활동 유형 한글명 반환
+     */
+    public String getActivityTypeName() {
+        return "POST".equals(this.activityType) ? "게시글" : "댓글";
+    }
+    
+    /**
+     * 댓글 타입 구분 (일반 댓글 vs 답글)
+     */
+    public String getCommentTypeName() {
+        if (!"COMMENT".equals(this.activityType)) {
+            return "";
+        }
+        return (this.parentId != null && this.parentId > 0) ? "답글" : "댓글";
+    }
+}

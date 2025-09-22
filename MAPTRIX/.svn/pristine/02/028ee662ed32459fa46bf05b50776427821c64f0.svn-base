@@ -1,0 +1,14 @@
+package kr.or.ddit.cs.org.service;
+
+import kr.or.ddit.cs.org.vo.DeptDetailResponse;
+import kr.or.ddit.cs.org.vo.OrgEmpVO;
+
+import java.util.List;
+
+public interface OrgService {
+    List<OrgEmpVO> getAllEmployees();
+    List<OrgEmpVO> getEmployeesByDept(int deptId); // ★
+    String getDeptName(int deptId);                // ★
+    DeptDetailResponse getDeptDetail(Integer deptId);
+    List<OrgEmpVO> searchEmployees(Integer deptId, String keyword);
+}

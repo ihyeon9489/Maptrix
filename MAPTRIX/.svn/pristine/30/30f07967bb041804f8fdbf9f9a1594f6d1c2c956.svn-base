@@ -1,0 +1,102 @@
+package kr.or.ddit.community.free.server;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import jakarta.websocket.OnClose;
+import jakarta.websocket.OnError;
+import jakarta.websocket.OnMessage;
+import jakarta.websocket.OnOpen;
+import jakarta.websocket.Session;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
+import kr.or.ddit.common.websocket.config.WebSocketConfigurator;
+
+/**
+ * @class Name : ChatEndpoint.java
+ * @description : 업종별 채팅방의 웹소켓 통신을 담당하는 Endpoint.
+ * - DB의 CHAT_ROOMS, CHAT_MESSAGES 테이블과 연관됩니다.
+ */
+@Component
+@ServerEndpoint(value = "/ws/chat/{roomId}", configurator = WebSocketConfigurator.class)
+public class ChatEndpoint {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ChatEndpoint.class);
+
+    // 각 채팅방(Endpoint 인스턴스)별로 접속자 세션을 관리합니다.
+    private static final Set<Session> chatroomUsers = Collections.synchronizedSet(new HashSet<>());
+
+    // @Autowired
+    // private ChatService chatService; // 실제 로직 처리를 위한 서비스 (DI)
+
+    /**
+     * 사용자가 채팅방에 접속했을 때 호출됩니다.
+     * @param userSession 접속한 사용자의 웹소켓 세션
+     * @param roomId URL에서 추출한 채팅방 ID
+     */
+    @OnOpen
+    public void onOpen(Session userSession, @PathParam("roomId") String roomId) {
+        // TODO: Spring Security 등에서 인증된 사용자 정보를 가져와 userSession.getUserProperties()에 저장하는 로직 필요
+        // 예: String userId = (String) userSession.getUserProperties().get("userId");
+        
+        LOGGER.info("채팅방 접속: roomId={}, sessionId={}", roomId, userSession.getId());
+        chatroomUsers.add(userSession);
+        
+        // TODO: 입장 메시지 브로드캐스팅 로직 (예: "OOO님이 입장했습니다.")
+    }
+
+    /**
+     * 클라이언트로부터 메시지를 수신했을 때 호출됩니다.
+     * @param message 수신한 메시지 (JSON 형태의 문자열)
+     * @param userSession 메시지를 보낸 사용자의 세션
+     */
+    @OnMessage
+    public void onMessage(String message, Session userSession) throws IOException {
+        String roomId = (String) userSession.getPathParameters().get("roomId");
+        // String userId = (String) userSession.getUserProperties().get("userId");
+
+        LOGGER.info("메시지 수신: roomId={}, message={}", roomId, message);
+
+        // TODO: 수신한 메시지를 ChatMessageVO로 변환
+        // TODO: chatService.saveMessage(chatMessageVO)를 호출하여 DB(CHAT_MESSAGES)에 저장
+        
+        // 채팅방의 모든 사용자에게 메시지 브로드캐스팅
+        synchronized (chatroomUsers) {
+            for (Session session : chatroomUsers) {
+                if (session.isOpen()) {
+                    session.getBasicRemote().sendText(message); // 받은 메시지를 그대로 전송
+                }
+            }
+        }
+    }
+
+    /**
+     * 사용자가 접속을 종료했을 때 호출됩니다.
+     * @param userSession 접속을 종료한 사용자의 세션
+     */
+    @OnClose
+    public void onClose(Session userSession) {
+        String roomId = (String) userSession.getPathParameters().get("roomId");
+        LOGGER.info("접속 종료: roomId={}, sessionId={}", roomId, userSession.getId());
+        chatroomUsers.remove(userSession);
+        
+        // TODO: 퇴장 메시지 브로드캐스팅 로직 (예: "OOO님이 퇴장했습니다.")
+    }
+
+    /**
+     * 통신 중 에러가 발생했을 때 호출됩니다.
+     * @param session 에러가 발생한 세션
+     * @param throwable 발생한 에러 객체
+     */
+    @OnError
+    public void onError(Session session, Throwable throwable) {
+        LOGGER.error("웹소켓 에러 발생: sessionId={}, error={}", session.getId(), throwable.getMessage());
+        // 필요시 에러 처리 로직 추가
+    }
+}

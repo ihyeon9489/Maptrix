@@ -1,0 +1,52 @@
+package kr.or.ddit.attraction.apply.service.impl;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.attraction.apply.mapper.StBizApplyMapper;
+import kr.or.ddit.attraction.apply.service.StBizApplyService;
+import kr.or.ddit.attraction.apply.vo.StBizApplyVO;
+import kr.or.ddit.common.vo.user.UsersVO;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Service
+public class StBizApplyServiceImp implements StBizApplyService {
+
+    @Autowired
+    private StBizApplyMapper stBizApplyMapper;
+	
+	@Override
+	public int insertStBizApply(StBizApplyVO info) {
+		return stBizApplyMapper.insertStBizApply(info);
+	}
+
+	@Override
+	public List<StBizApplyVO> stBizApplyList(StBizApplyVO info) {
+		return stBizApplyMapper.stBizApplyList(info);
+	}
+
+	@Override
+	public int updateStBizApply(StBizApplyVO info) {
+		log.info("updateStBizApply_rere : "+info);
+		
+		//알람서비스? 기능?
+		
+		
+		//먼저 가게를 등록
+		stBizApplyMapper.insertStore(info);
+
+		//후에 가맹점 테이블 완료
+		int row = stBizApplyMapper.updateStBizApply(info);
+		
+		return row;
+	}
+
+	@Override
+	public List<StBizApplyVO> getStBizApplyList(Map<String, Object> paramMap) {
+		return stBizApplyMapper.getStBizApplyList(paramMap);
+	}
+}

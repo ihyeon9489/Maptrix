@@ -1,0 +1,111 @@
+package kr.or.ddit.notification.server;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import jakarta.websocket.OnClose;
+import jakarta.websocket.OnError;
+import jakarta.websocket.OnMessage;
+import jakarta.websocket.OnOpen;
+import jakarta.websocket.Session;
+import jakarta.websocket.server.ServerEndpoint;
+import kr.or.ddit.common.websocket.config.WebSocketConfigurator;
+
+/**
+ * @class Name : NotificationEndpoint.java
+ * @description : 실시간 알림 전송을 담당하는 Endpoint.
+ * - DB의 USER_NOTIFIED 테이블과 연관됩니다.
+ */
+@Component
+@ServerEndpoint(value = "/ws/notification", configurator = WebSocketConfigurator.class)
+public class NotificationEndpoint {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotificationEndpoint.class);
+    
+    // 접속한 전체 사용자의 세션을 관리합니다. (Key: userId, Value: Session)
+    private static final Map<String, Session> userSessions = new ConcurrentHashMap<>();
+
+    // @Autowired
+    // private NotificationService notificationService; // 실제 로직 처리를 위한 서비스 (DI)
+
+    /**
+     * 사용자가 알림 서버에 접속했을 때 호출됩니다.
+     * @param userSession 접속한 사용자의 웹소켓 세션
+     */
+    @OnOpen
+    public void onOpen(Session userSession) {
+        // TODO: Spring Security 등에서 인증된 사용자 ID를 가져오는 로직 필요
+        String userId = "user1"; // 임시 사용자 ID
+        
+        userSession.getUserProperties().put("userId", userId);
+        userSessions.put(userId, userSession);
+        
+        LOGGER.info("알림 서버 접속: userId={}, sessionId={}", userId, userSession.getId());
+        
+        // TODO: 접속 시 읽지 않은 알림이 있는지 확인하고 전송하는 로직
+    }
+
+    /**
+     * 클라이언트로부터 메시지를 수신했을 때 호출됩니다.
+     * (예: 알림 읽음 처리 요청 등)
+     * @param message 수신한 메시지
+     * @param userSession 메시지를 보낸 사용자의 세션
+     */
+    @OnMessage
+    public void onMessage(String message, Session userSession) {
+        String userId = (String) userSession.getUserProperties().get("userId");
+        LOGGER.info("알림 메시지 수신: userId={}, message={}", userId, message);
+
+        // TODO: "알림 읽음" 과 같은 클라이언트 요청 처리 로직
+        // 예: notificationService.markAsRead(notificationId);
+    }
+
+    /**
+     * 사용자가 접속을 종료했을 때 호출됩니다.
+     * @param userSession 접속을 종료한 사용자의 세션
+     */
+    @OnClose
+    public void onClose(Session userSession) {
+        String userId = (String) userSession.getUserProperties().get("userId");
+        if (userId != null) {
+            userSessions.remove(userId);
+            LOGGER.info("알림 서버 접속 종료: userId={}", userId);
+        }
+    }
+
+    /**
+     * 통신 중 에러가 발생했을 때 호출됩니다.
+     * @param session 에러가 발생한 세션
+     * @param throwable 발생한 에러 객체
+     */
+    @OnError
+    public void onError(Session session, Throwable throwable) {
+        LOGGER.error("웹소켓 에러 발생: sessionId={}, error={}", session.getId(), throwable.getMessage());
+    }
+
+    /**
+     * [중요] 특정 사용자에게 알림 메시지를 전송하는 공용 메서드.
+     * NotificationService 등 다른 비즈니스 로직에서 이 메서드를 호출하여
+     * 실시간 알림을 보낼 수 있습니다.
+     * @param userId 메시지를 받을 사용자의 ID
+     * @param message 전송할 메시지 (JSON 형태의 문자열)
+     */
+    public static void sendMessage(String userId, String message) {
+        Session session = userSessions.get(userId);
+        if (session != null && session.isOpen()) {
+            try {
+                session.getBasicRemote().sendText(message);
+                LOGGER.info("알림 전송 성공: userId={}, message={}", userId, message);
+            } catch (IOException e) {
+                LOGGER.error("알림 전송 실패: userId={}, error={}", userId, e.getMessage());
+            }
+        } else {
+            LOGGER.warn("알림 전송 대상 없음 (오프라인): userId={}", userId);
+        }
+    }
+}

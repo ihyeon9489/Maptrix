@@ -1,0 +1,547 @@
+@charset "UTF-8";
+
+/* ==================================================================
+   Unified styles (merged from: common.css, header.css, main.css)
+   - Font: Pretendard Variable (set on body)
+   ================================================================== */
+
+/* ----------------------------
+   Global / Reset
+----------------------------- */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+body {
+    margin: 0;
+    color: #333;
+    line-height: 1.6;
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans KR', sans-serif;
+}
+
+.content-container {
+    max-width: 1000px;
+    width: 100%;
+    margin: 20px auto 100px;
+    padding: 20px;
+}
+
+/* ----------------------------
+   Header
+----------------------------- */
+.header {
+    width: 100%;
+    border-bottom: 1px solid #eee;
+    background-color: #003c66;
+}
+
+.inner {
+    width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+}
+
+.logo img {
+    height: 42px;
+}
+
+/* Search */
+.search-area {
+    flex: 1;
+    max-width: 500px;
+    margin: 0 20px;
+}
+
+.search-button {
+    width: 100%;
+    padding: 10px 16px;
+    border: 1px solid #ccc;
+    border-radius: 25px;
+    background-color: #fff;
+    font-size: 14px;
+    text-align: left;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.search-button:hover {
+    border-color: #36f;
+    color: #36f;
+}
+
+/* Auth (login/logout) — unified */
+.auth-area {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+}
+
+.auth-area a {
+    color: #333;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.auth-area a:hover {
+    color: #36f;
+}
+
+.header-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.greeting .welcome {
+    color: #666;
+    font-size: 13px;
+}
+
+.greeting .username {
+    color: #000;
+    font-weight: bold;
+}
+
+.button-wrap button {
+    padding: 8px 16px;
+    background-color: #36f;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.button-wrap button:hover {
+    background-color: #145de6;
+}
+
+/* Navigation */
+.navigation {
+    width: 1440px;
+    display: flex;
+    position: relative;
+    background-color: #fff;
+    z-index: 10;
+    margin: 0 auto;
+    justify-content: space-between;
+}
+
+.navigation .btn_menu {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.navigation .btn_menu img {
+    width: 20px;
+    height: 20px;
+}
+
+.navigation .blind {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(1px, 1px, 1px, 1px);
+}
+
+.wrap_gnb {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 90px;
+    padding: 0 250px;
+    margin: 0 auto;
+    background-color: #003c66;
+}
+
+span.txt {
+    color: #fff;
+}
+
+
+/* Upper menu */
+.major {
+    position: relative;
+}
+
+.depth1 {
+    display: block;
+    padding: 16px 0;
+    font-weight: 600;
+    color: #333;
+    text-decoration: none;
+    font-size: 15px;
+    position: relative;
+}
+
+.depth1:hover {
+    color: #36f;
+}
+
+
+/* Family site */
+.familysite {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+}
+
+.familysite .item {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    text-decoration: none;
+    color: #444;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.familysite .item:hover {
+    background-color: #f0f0f0;
+}
+
+
+.close {
+    position: absolute;
+    top: 50px;
+    right: 50px;
+}
+
+.close img {
+    height: 12px;
+}
+
+/* ----------------------------
+   Calculator Modal
+----------------------------- */
+#calculatorModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.calculator-modal-content {
+    width: 1100px;
+    height: 800px;
+    max-width: none;
+    max-height: none;
+    border-radius: 8px;
+    background: #fff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#calculatorModalTitle {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.calculator-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #F3F3E0;
+    height: 50px;
+    padding: 0 16px;
+    position: relative;
+}
+
+.calculator-modal-close {
+    position: absolute;
+    right: 16px;
+    cursor: pointer;
+}
+
+.calculator-modal-body {
+    flex: 1 1 auto;
+    overflow: visible;
+}
+
+.calculator-modal-body iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* ----------------------------
+   Main (hero, cards, etc.)
+----------------------------- */
+.main {
+    width: 100%;
+}
+
+.main-img-slider.no-jump {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    height: 606.6px;
+}
+
+.slide-track {
+    display: flex;
+    height: 100%;
+    width: calc(50% * 6); /* 6 images (3 + 3 clones) */
+    animation: scrollLoop 30s linear infinite;
+    font-size: 0; /* inline-element gap remover */
+    gap: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.mimg {
+    flex-shrink: 0;
+    height: 100%;
+    object-fit: cover;
+    display: block; /* remove inline gap */
+}
+
+@keyframes scrollLoop {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+/* Menu buttons */
+.menu-button-section {
+    width: 100%;
+    background-color: #F3F3E0;
+}
+
+.menu-button-section .menu-buttons {
+    width: 1200px;
+    margin: auto;
+    text-align: center;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+    padding: 50px;
+}
+
+.menu-button-section .menu-buttons > div {
+    width: 90%;
+    margin: 20px;
+    padding: 10px;
+    border-radius: 20px;
+    background-color: #fff;
+    box-shadow: 0 3px 8px -5px;
+    cursor: pointer;
+}
+
+.menu-button-section .menu-buttons div div {
+    width: 180px;
+    margin: auto;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.menu-button-section .menu-buttons div .Mlogo {
+    height: 80px;
+    margin: auto;
+}
+
+/* Job cards */
+.job-cards-container {
+    margin-bottom: 40px;
+}
+
+.org-cards-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+}
+
+.org-card {
+    width: calc(33.33% - 20px);
+    min-width: 300px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    background-color: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+.org-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+.org-card-logo {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    background-color: #fff;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.org-card-logo img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.org-card-info {
+    padding: 15px;
+}
+
+.org-name-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.org-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.org-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.org-detail-item {
+    font-size: 14px;
+    color: #666;
+    display: flex;
+    align-items: center;
+}
+
+.org-detail-item i {
+    margin-right: 5px;
+    color: #888;
+}
+
+/* D-day chip */
+.deadline-alert {
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-right: 8px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.deadline-d1 {
+    background-color: #FF6A67;
+}
+
+.deadline-d2 {
+    background-color: #FFAAA7;
+}
+
+/* Slide controllers */
+.slide-controllers {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 20px;
+    gap: 10px;
+}
+
+.slide-btn {
+    background-color: #f0f0f0;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.slide-btn:hover {
+    background-color: #e0e0e0;
+}
+
+.slide-btn.active {
+    background-color: #007bff;
+    color: #fff;
+}
+
+/* Horizontal cards slider */
+#cardsWrapper {
+    overflow: hidden;
+}
+
+.cards-inner {
+    display: flex;
+    width: 200%;
+    transition: transform 0.5s ease;
+}
+
+.cards-inner > .job-cards-container {
+    flex: 0 0 50%;
+    box-sizing: border-box;
+    padding: 0 10px;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .org-card {
+        width: calc(50% - 20px);
+    }
+}
+
+@media (max-width: 768px) {
+    .org-card {
+        width: 100%;
+    }
+}
+
+/* Icon filter */
+.Mlogo {
+    filter: invert(50%) sepia(77%) saturate(287%) hue-rotate(173deg) brightness(92%) contrast(88%);
+}

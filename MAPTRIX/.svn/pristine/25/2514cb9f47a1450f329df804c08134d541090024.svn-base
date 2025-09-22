@@ -1,0 +1,486 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자랑 게시판</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+    <jsp:include page="/WEB-INF/views/include/top.jsp" />
+    <style>
+        /* ==== 기본 레이아웃 ==== */
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            margin: 0;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 100px 10px 40px;
+            border-radius: 12px;
+        }
+
+        /* ==== 메인 기능 섹션 (슬라이더 + 버튼) ==== */
+        .main-feature-section {
+            display: flex;
+            gap: 30px; /* 왼쪽과 오른쪽 간격 */
+            margin-bottom: 50px;
+            align-items: center; /* 상단 정렬 */
+        }
+        
+        /* ==== BEST 게시물 전체 래퍼 ==== */
+        .best-post-wrapper {
+            flex: 1; /* 남는 공간을 모두 차지하도록 설정 */
+            min-width: 0; /* flex item의 너비 축소를 위해 추가 */
+        }
+        .best-post-wrapper h3 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* ==== 액션 버튼 영역 ==== */
+        .action-buttons-section {
+            display: flex;
+            flex-direction: column; /* 세로 정렬로 변경 */
+            gap: 15px;
+            min-width: 280px; /* 버튼 영역의 최소 너비 */
+        }
+        .action-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%; /* 너비를 100%로 변경 */
+            height: 120px;
+            background-color: white;
+            color: black;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1.3em; /* 폰트 크기 조정 */
+            font-weight: bold;
+            text-decoration: none;
+            text-align: center;
+            transition: background-color 0.3s;
+            box-sizing: border-box;
+            border: 1px solid rgb(230, 230, 230);
+        }
+        .action-button:hover {
+            background-color: rgb(233, 236, 239);
+            text-decoration: none;
+        }
+        .action-button i {
+            margin-right: 10px;
+        }
+        
+        /* ==== Swiper 슬라이더 ==== */
+        .main-banner-slider {
+            height: 450px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .swiper-slide {
+            position: relative;
+            color: white;
+        }
+        .swiper-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .swiper-slide-active img {
+             transform: scale(1.05);
+        }
+        .slide-content {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 40px;
+            box-sizing: border-box;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            text-align: left;
+            z-index: 2;
+        }
+        .slide-content h2 {
+            font-size: 1.8em;
+            margin: 0 0 10px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            color: white;
+            font-weight: bold;
+        }
+        .slide-content p {
+            font-size: 1.2em;
+            margin: 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            opacity: 0.9;
+            color: white;
+        }
+        
+        .swiper-button-next,
+        .swiper-button-prev {
+            color: white !important;
+            background-color: rgba(0, 0, 0, 0.3);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+        .swiper-button-next:hover,
+        .swiper-button-prev:hover {
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .swiper-button-next::after,
+        .swiper-button-prev::after {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .swiper-pagination-bullet {
+            background: rgba(255, 255, 255, 0.7);
+            width: 10px;
+            height: 10px;
+        }
+        .swiper-pagination-bullet-active {
+            background: #ffffff;
+        }
+                   
+        /* ==== 일반 게시물 목록 섹션 ==== */
+        .showcase-section {
+            margin-top: 40px;
+        }
+
+        .post-info-section {
+		    display: flex;
+		    justify-content: space-between;
+		    align-items: center;
+		    margin-bottom: 20px;
+		}
+        .post-count {
+            font-size: 1.1em;
+            color: #555;
+            font-weight: bold;
+        }
+        .search-and-register {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #searchForm {
+            display: flex;
+            border-radius: 25px;
+            padding: 5px;
+            border: 1px solid #dee2e6;
+            transition: box-shadow 0.2s;
+        }
+        #searchForm:focus-within {
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+        #searchForm select,
+        #searchForm input[type="text"] {
+            border: none;
+            background: transparent;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        #searchForm select {
+            border-right: 1px solid #dee2e6;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            padding-right: 20px;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.5rem center;
+            background-size: 16px 12px;
+            cursor: pointer;
+        }
+        #searchForm input[type="text"] {
+            width: 200px;
+        }
+        #searchForm select:focus,
+        #searchForm input[type="text"]:focus {
+            outline: none;
+        }
+        .btn-search {
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-search:hover {
+            background-color: #0056b3;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .card-item {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+        .card-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .card-item img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+        }
+        .card-content {
+            padding: 15px;
+        }
+        .card-content h3 {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-top: 0;
+            margin-bottom: 10px;
+            height: 1.4em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .card-content p.meta {
+            font-size: 0.85em;
+            color: #777;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .card-content p.meta span {
+            display: flex;
+            align-items: center;
+        }
+        .card-content p.meta i {
+            margin-right: 5px;
+        }
+        .card-hashtags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+            min-height: 20px;
+        }
+        .hashtag {
+            background-color: #f5f0e1;
+            color: #333;
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 50px;
+        }
+        .pagination a {
+            color: #007bff;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            margin: 0 5px;
+        }
+        .pagination a.active {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        .pagination a:hover:not(.active) {
+            background-color: #ddd;
+        }
+        .pagination a.prev-next {
+            background-color: #f0f0f0;
+            color: #555;
+            border: 1px solid #ccc;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="main-feature-section">
+        
+        <%-- ★★★ HTML 구조 변경: c:if 위치를 내부로 이동 ★★★ --%>
+        <div class="best-post-wrapper">
+            <c:if test="${not empty bestPosts}">
+                <h3><i class="fas fa-crown" style="color: #ffc107;"></i> 이번 달 BEST 게시물!</h3>
+                
+                <div class="swiper main-banner-slider">
+                    <div class="swiper-wrapper">
+                        <c:forEach items="${bestPosts}" var="best">
+                            <div class="swiper-slide">
+                                <a href="<c:url value='/start-up/show/detail/${best.postId}'/>" style="display:block; width:100%; height:100%;">
+                                    <c:choose>
+                                        <c:when test="${not empty best.thumbnailPath}">
+                                            <img src="<c:url value='${best.thumbnailPath}'/>" alt="${best.title}">
+                                        </c:when>
+                                        <c:otherwise>
+                                            <img src="https://placehold.co/800x450/eee/333?text=Image" alt="기본 이미지">
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <div class="slide-content">
+                                        <h2>${best.title}</h2>
+                                        <p>${best.userId}</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </c:forEach>
+                    </div>
+                    <div class="swiper-pagination"></div>
+                    <div class="swiper-button-prev"></div>
+                    <div class="swiper-button-next"></div>
+                </div>
+            </c:if>
+            <c:if test="${empty bestPosts}">
+                 <%-- BEST 게시물이 없을 때 표시될 내용 (예: 빈 공간 또는 메시지) --%>
+                 <div style="flex: 1;"></div>
+            </c:if>
+        </div>
+        
+        <div class="action-buttons-section">
+            <a href="<c:url value='/start-up/design/go-to-simulator'/>" class="action-button">
+                 <i class="fas fa-arrow-right"></i> 도면 시뮬레이터
+            </a>
+            <a href="/start-up/design/myDesignPage" class="action-button">
+                 <i class="fas fa-folder-open"></i> 나의 도면 불러오기
+            </a>
+            <a href="<c:url value='/start-up/show/insert'/>" class="action-button">
+                 <i class="fas fa-pencil-alt"></i> 게시물 등록하기
+            </a>
+        </div>
+        
+    </div> 
+    
+    <div class="showcase-section">
+        <div class="post-info-section">
+            <div class="post-count">
+                전체 <strong>${totalRecord}</strong> 건
+            </div>
+            <div class="search-and-register">
+                 <form name="searchForm" id="searchForm" method="get" action="<c:url value='/start-up/show'/>">
+                    <input type="hidden" name="page" value="1" />
+                    <select name="searchType">
+                        <option value="title_content" ${param.searchType == 'title_content' ? 'selected' : ''}>제목+내용&nbsp;</option>
+                        <option value="title" ${param.searchType == 'title' ? 'selected' : ''}>제목&nbsp;</option>
+                        <option value="content" ${param.searchType == 'content' ? 'selected' : ''}>내용&nbsp;</option>
+                        <option value="hashtag" ${param.searchType == 'hashtag' ? 'selected' : ''}>해시태그&nbsp;</option>
+                    </select>
+                    <input type="text" name="keyword" placeholder="검색어를 입력하세요" value="${param.keyword}"/>
+                    <button type="submit" class="btn-search"><i class="fas fa-search"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-grid">
+            <c:if test="${empty postList}">
+                <p style="grid-column: 1 / -1; text-align: center;">등록된 게시물이 없습니다.</p>
+            </c:if>
+
+            <c:forEach items="${postList}" var="post">
+                <a href="<c:url value='/start-up/show/detail/${post.postId}'/>" class="card-item">
+					<c:choose>
+					    <c:when test="${not empty post.thumbnailPath}">
+					        <c:url var="imgUrl" value="${post.thumbnailPath}" />
+					    </c:when>
+					    <c:otherwise>
+					        <c:url var="imgUrl" value="/images/default_thumbnail.png" />
+					    </c:otherwise>
+					</c:choose>
+					<img src="${imgUrl}" alt="${post.title}" onerror="this.onerror=null;this.src='<c:url value="/images/default_thumbnail.png"/>';">
+                    <div class="card-content">
+                         <h3>${post.title}</h3>
+                        <div class="card-hashtags">
+                            <c:forEach items="${fn:split(post.hashtags, ',')}" var="tag">
+                                 <span class="hashtag">#${tag}</span>
+                            </c:forEach>
+                        </div>
+                         <p class="meta">
+                             <span><i class="fas fa-heart"></i> ${post.likeCount}</span>
+                            <span><i class="fas fa-eye"></i> ${post.viewCount}</span>
+                         </p>
+                    </div>
+                 </a>
+            </c:forEach>
+        </div>
+    </div>
+    
+    <div class="pagination">
+        <c:if test="${startPage > blockSize}">
+             <a href="<c:url value='/start-up/show?page=${startPage - 1}&searchType=${param.searchType}&keyword=${param.keyword}'/>" class="prev-next">이전</a>
+        </c:if>
+
+        <c:forEach begin="${startPage}" end="${endPage}" var="pageNo">
+            <a href="<c:url value='/start-up/show?page=${pageNo}&searchType=${param.searchType}&keyword=${param.keyword}'/>" <c:if test="${pageNo == currentPage}">class="active"</c:if>>${pageNo}</a>
+        </c:forEach>
+
+        <c:if test="${endPage < totalPage}">
+            <a href="<c:url value='/start-up/show?page=${endPage + 1}&searchType=${param.searchType}&keyword=${param.keyword}'/>" class="prev-next">다음</a>
+        </c:if>
+    </div>
+    
+</div>
+
+<jsp:include page="/WEB-INF/views/include/footer.jsp"/>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (document.querySelector('.main-banner-slider')) {
+            const swiper = new Swiper('.main-banner-slider', {
+                loop: true,
+                autoplay: {
+                    delay: 4000,
+                    disableOnInteraction: false,
+                },
+                pagination: {
+                    el: '.swiper-pagination',
+                    clickable: true,
+                },
+                navigation: {
+                    nextEl: '.swiper-button-next',
+                    prevEl: '.swiper-button-prev',
+                },
+                effect: 'fade',
+                fadeEffect: {
+                    crossFade: true
+                },
+            });
+        }
+    });
+</script>
+</body>
+</html>

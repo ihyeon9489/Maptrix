@@ -1,0 +1,78 @@
+package kr.or.ddit.openapi.auth;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.TimeUnit;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import kr.or.ddit.common.vo.openapi.ApiSubscriptionsVO;
+import kr.or.ddit.openapi.auth.service.ApiAuthService;
+
+@Component
+public class ApiKeyAuthInterceptor implements HandlerInterceptor {
+
+    @Autowired
+    private ApiAuthService apiAuthService;
+    
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate; // Redis 사용을 위한 템플릿 주입
+
+    /**
+     * 컨트롤러의 메소드가 실행되기 전에 호출됩니다.
+     * 여기서 true를 반환하면 요청이 컨트롤러로 전달되고,
+     * false를 반환하면 요청 처리가 중단됩니다.
+     */
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws Exception {
+        
+        // 1. 요청 파라미터에서 apiKey를 추출합니다.
+        String apiKey = request.getParameter("apiKey");
+        ApiSubscriptionsVO subscription = apiAuthService.findValidSubscription(apiKey); // (수정) boolean 대신 구독 객체를 받도록 변경
+        
+        if (subscription == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401 Unauthorized
+            response.getWriter().write("Invalid or missing API Key.");
+            return false;
+        }
+        
+        // --- ▼▼▼▼▼ [추가] 호출량 제한 로직 ▼▼▼▼▼ ---
+
+        // 2. 오늘의 호출량을 기록할 Redis 키 생성
+        // 예: "rate_limit:sub_123:2025-08-08" (구독ID + 오늘 날짜)
+        String today = LocalDate.now().format(DateTimeFormatter.ISO_DATE);
+        String redisKey = "rate_limit:" + subscription.getSubscriptionId() + ":" + today;
+
+        // 3. Redis에서 해당 키의 값을 1 증가시키고, 현재 호출량 확인
+        // INCR 명령어는 키가 없으면 1로 만들고, 있으면 1을 더해줌 (원자적 연산)
+        Long currentCount = redisTemplate.opsForValue().increment(redisKey);
+
+        // 4. 만약 오늘 첫 호출이라면, 이 키의 만료시간을 24시간으로 설정
+        if (currentCount == 1) {
+            redisTemplate.expire(redisKey, 24, TimeUnit.HOURS);
+        }
+
+        // 5. DB에 저장된 일일 허용량(Limit)과 현재 호출량 비교
+        // (apiService를 통해 subscription.getApiId()로 조회)
+        long dailyLimit = apiAuthService.getDailyLimit(subscription.getApiId()); // 예시 메소드
+
+        if (currentCount > dailyLimit) {
+            // 6. 허용량을 초과했다면 429 에러 응답 후 요청 차단
+            response.setStatus(429); // 429 Too Many Requests
+            response.getWriter().write("Daily call limit exceeded.");
+            return false;
+        }
+        
+        // --- ▲▲▲▲▲ 로직 끝 ▲▲▲▲▲ ---
+
+        // 7. 허용량 이내라면 요청 통과
+        return true;
+    }
+    
+}

@@ -1,0 +1,595 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <title>설문 조사 관리</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <script src="https://code.highcharts.com/modules/exporting.js"></script>
+    <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/adminstyle.css">
+    <style>
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+        }
+
+        .list-header {
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-header h3 {
+            margin-bottom: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .pagination-container {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: center;
+        }
+
+        .new-post-button-container {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .new-post-btn {
+            display: inline-block;
+            background-color: #0d6efd;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .new-post-btn:hover {
+            background-color: #0a58ca;
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        }
+
+        .filter-form .form-label {
+            font-weight: 600;
+        }
+
+        .filter-form .form-control,
+        .filter-form .form-select {
+            min-width: 200px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+        }
+
+        body.modal-open {
+            padding-right: 0 !important;
+        }
+    </style>
+</head>
+<body>
+<%@ include file="/WEB-INF/views/include/top.jsp" %>
+
+<div id="wrapper">
+    <%@ include file="/WEB-INF/views/include/adminSideBar.jsp" %>
+
+    <div id="content">
+        <div class="main-container">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="admin-header">
+                    <h2><i class="bi bi-bar-chart-line me-2 text-primary"></i> 설문 조사 관리</h2>
+                    <p>진행 중인 조사와 완료된 조사를 관리할 수 있습니다.</p>
+                </div>
+            </div>
+
+            <!-- 🔍 필터 + 새 조사 등록 버튼 한 줄에 정렬 -->
+            <div class="d-flex justify-content-between align-items-end flex-wrap mb-4">
+                <!-- 🔍 검색 필터 폼 -->
+                <form class="d-flex flex-wrap gap-2 align-items-end" method="get"
+                      action="${pageContext.request.contextPath}/admin/survey">
+                    <div>
+                        <label class="form-label">조사명</label>
+                        <input type="text" name="keyword" value="${param.keyword}" class="form-control form-control-sm"
+                               placeholder="조사명">
+                    </div>
+                    <div>
+                        <label class="form-label">상태</label>
+                        <select name="useYn" class="form-select form-select-sm">
+                            <option value="">전체</option>
+                            <option value="Y" ${param.useYn == 'Y' ? 'selected' : ''}>진행중</option>
+                            <option value="N" ${param.useYn == 'N' ? 'selected' : ''}>완료</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-search"></i> 검색
+                        </button>
+                    </div>
+                </form>
+
+                <!-- ➕ 새 조사 등록 버튼 -->
+                <div>
+                    <div>
+                        <button class="btn btn-success btn-sm fw-semibold"
+                                onclick="location.href='${pageContext.request.contextPath}/admin/survey/insert';">
+                            <i class="bi bi-plus-circle me-1"></i> 새 조사 등록
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- 📋 설문 리스트 테이블 -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle table-bordered text-center">
+                    <thead class="table-light">
+                    <tr>
+                        <th style="width: 80px;">번호</th>
+                        <th>조사명</th>
+                        <th style="width: 120px;">참여자 수</th>
+                        <th style="width: 100px;">상태</th>
+                        <th style="width: 160px;">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <c:forEach var="survey" items="${articlePage.content}" varStatus="loop">
+                        <tr>
+                            <td>${articlePage.total - ((articlePage.currentPage - 1) * articlePage.size + loop.index)}</td>
+                            <td>${survey.surveyTitle}</td>
+                            <td>${survey.participantCount}</td>
+                            <td>
+                                    <span class="badge ${survey.useYn eq 'Y' ? 'bg-success' : 'bg-secondary'}">
+                                            ${survey.useYn eq 'Y' ? '진행중' : '완료'}
+                                    </span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <c:choose>
+                                        <c:when test="${survey.useYn eq 'Y'}">
+                                            <button class="btn btn-outline-danger"
+                                                    onclick="changeStatus('${survey.surveyId}', 'N')">마감
+                                            </button>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <button class="btn btn-outline-success"
+                                                    onclick="changeStatus('${survey.surveyId}', 'Y')">진행
+                                            </button>
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            onclick="toggleDetail('${survey.surveyId}')">상세
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-outline-primary"
+                                            onclick="openStats(${survey.surveyId})">
+                                        통계
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr id="detail-${survey.surveyId}" style="display:none;">
+                            <td colspan="5">
+                                <div class="p-3 bg-light border rounded">
+                                    <div><strong>설명:</strong> ${survey.surveyDescription}</div>
+                                    <div><strong>설문 ID:</strong> ${survey.surveyId}</div>
+                                    <hr>
+                                    <div id="question-container-${survey.surveyId}" data-loaded="false">
+                                        <em class="text-muted">문항 정보를 불러오는 중입니다...</em>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 페이지네이션 -->
+            <div class="pagination-container mt-4 text-center">
+                <c:out value="${articlePage.pagingArea}" escapeXml="false"/>
+            </div>
+
+        </div> <!-- /.main-container -->
+    </div> <!-- /#content -->
+</div> <!-- /#wrapper -->
+<div class="modal fade" id="statsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">설문 통계</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- modal-body 안의 차트 컨테이너 부분만 교체 -->
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div id="trendChart" style="height:320px;"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div id="genderChart" style="height:320px;"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div id="stackedPct" style="height:420px;"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div id="ageChart" style="height:320px;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    let hcTrend, hcHist, hcStacked;
+
+    // 날짜 입력을 ms로 안전 변환
+    function toMillis(d) {
+        if (d == null) return NaN;
+        if (typeof d === 'number') return d > 1e12 ? d : d * 1000; // sec -> ms
+        const s = String(d).trim();
+        if (/^\d{13}$/.test(s)) return Number(s);             // ms epoch
+        if (/^\d{10}$/.test(s)) return Number(s) * 1000;      // sec epoch
+        // yyyy-MM-dd 또는 일반 Date 파싱
+        const t = new Date(s.replace(/\.|\//g, '-') + 'T00:00:00+09:00').getTime();
+        return isNaN(t) ? NaN : t;
+    }
+
+    async function openStats(surveyId) {
+        Highcharts.setOptions({
+            time: {useUTC: false}
+        });
+        const CP = '${pageContext.request.contextPath}' || '';
+        const statsEndpoint = CP + '/admin/survey/' + surveyId + '/stats';
+
+        [hcTrend, hcHist, hcStacked].forEach(c => c && c.destroy && c.destroy());
+
+        // 1) 참여 추이 (누적선 + 날짜별 참여자 수 막대)
+        try {
+            const r = await fetch(statsEndpoint + '/trend');
+            if (!r.ok) throw new Error();
+            const rows = await r.json();
+
+            const DAY = 24 * 3600 * 1000;
+
+            // ── 날짜별 집계 (동일 날짜 합산)
+            const dailyMap = new Map(); // key: local midnight ms, value: count
+            rows.forEach(row => {
+                const t = toMillis(row.respDate ?? row.RESPDATE);
+                const c = parseFloat(row.cnt ?? row.CNT) || 0; // 수정 코드 (문자열도 숫자로 잘 바꿔줌)
+                if (!isNaN(t)) {
+                    const d = new Date(t);
+                    d.setHours(0, 0, 0, 0);      // 날짜만 남기기
+                    const k = d.getTime();
+                    dailyMap.set(k, (dailyMap.get(k) || 0) + c);
+                }
+            });
+
+            // 정렬된 날짜 배열
+            const days = Array.from(dailyMap.keys()).sort((a, b) => a - b);
+
+            // (옵션) 빈 날짜도 0으로 채우고 싶다면 주석 해제
+
+            if (days.length) {
+                const filled = [];
+                for (let t = days[0]; t <= days[days.length - 1]; t += DAY) {
+                    filled.push(t);
+                    if (!dailyMap.has(t)) dailyMap.set(t, 0);
+                }
+                filled.sort((a, b) => a - b);
+                days.splice(0, days.length, ...filled);
+            }
+
+
+            // 시리즈 데이터 만들기
+            const cumulativeData = [];   // [time, 누적수]
+            const dailyCountData = [];   // [time, 당일 참여자 수]
+            let acc = 0;
+            days.forEach(t => {
+                const dayCnt = dailyMap.get(t) || 0;
+                acc += dayCnt;
+                cumulativeData.push([t, Number(acc)]);
+                dailyCountData.push([t, Number(dayCnt)]);
+            });
+
+            hcTrend = Highcharts.chart('trendChart', {
+                chart: {zoomType: 'x'},
+                title: {text: '참여 추이(누적) & 날짜별 참여자 수'},
+                xAxis: {
+                    type: 'datetime',
+                    tickInterval: DAY,                         // 눈금 간격 = 1일
+                    dateTimeLabelFormats: {day: '%Y-%m-%d', week: '%Y-%m-%d', month: '%Y-%m'},
+                    labels: {format: '{value:%Y-%m-%d}'},
+                    title: {text: null}
+                },
+                yAxis: [{
+                    title: {text: '누적 참여자 수'},
+                    allowDecimals: false,
+                    gridLineWidth: 1
+                }, {
+                    title: {text: '날짜별 참여자 수'},
+                    allowDecimals: false,
+                    opposite: true,
+                    linkedTo: 0,      // ← 왼쪽 축과 범위/틱 공유 (숫자 동일)
+                    gridLineWidth: 0  // 겹치는 그리드 라인 감춤(선택)
+                }],
+
+                tooltip: {
+                    shared: true,
+                    xDateFormat: '%Y-%m-%d',
+                    formatter: function () {
+                        var pts = this.points || [];
+                        var byId = {};
+                        for (var i = 0; i < pts.length; i++) {
+                            var sid = (pts[i].series && (pts[i].series.options && pts[i].series.options.id)) || pts[i].series.id;
+                            if (sid) byId[sid] = pts[i].y;
+                        }
+                        var dailyY = byId['daily'];
+                        var cumY = byId['cum'];
+
+                        var html = '<b>' + Highcharts.dateFormat('%Y-%m-%d', this.x) + '</b>';
+                        if (Number.isFinite(cumY)) html += '<br/>누적 <b>' + Highcharts.numberFormat(cumY, 0) + '</b>명';
+                        if (Number.isFinite(dailyY)) html += '<br/>일일 <b>' + Highcharts.numberFormat(dailyY, 0) + '</b>명';
+                        return html;
+                    }
+                },
+                legend: {reversed: false},
+                plotOptions: {
+                    column: {
+                        borderWidth: 0,
+                        pointRange: DAY,         // 막대 폭 = 정확히 1일 → 다른 날짜와 안 붙음
+                        groupPadding: 0.2,
+                        pointPadding: 0.1
+                    },
+                    series: {marker: {enabled: false}}
+                },
+                series: [
+                    {
+                        type: 'column',
+                        id: 'daily',                 // ← 추가
+                        name: '일일',                // ← 변경(표시용)
+                        data: dailyCountData,
+                        yAxis: 1
+                    },
+                    {
+                        type: 'line',
+                        id: 'cum',                   // ← 추가
+                        name: '누적',                // ← 변경(표시용)
+                        data: cumulativeData,
+                        yAxis: 0
+                    }
+                ],
+                credits: {enabled: false}
+            });
+        } catch {
+            document.getElementById('trendChart').innerHTML =
+                '<div class="text-muted">추이 데이터를 불러오지 못했습니다.</div>';
+        }
+        // 2) 성별/연령 분포 (둘 다 도넛) — 각 전용 div에 바로 렌더
+        try {
+            // (A) 성별 분포 ─ 도넛
+            const rg = await fetch(statsEndpoint + '/gender');
+            if (!rg.ok) throw new Error('gender');
+            const gRows = await rg.json(); // [{GENDER:'M', CNT:..}, ...]
+
+            const gData = gRows.map(r => {
+                const code = r.gender ?? r.GENDER;
+                const cnt = r.cnt ?? r.CNT;
+                const name = (code === 'M' || code === 'm') ? '남'
+                    : (code === 'F' || code === 'f') ? '여' : '미상';
+                return {name, y: Number(cnt) || 0};
+            });
+
+            Highcharts.chart('genderChart', {
+                chart: {type: 'pie'},
+                title: {text: '성별 분포'},
+                tooltip: {
+                    pointFormatter: function () {
+                        return '<b>' + Highcharts.numberFormat(this.y, 0) + '</b>명 (' +
+                            Highcharts.numberFormat(this.percentage, 1) + '%)';
+                    }
+                },
+                plotOptions: {
+                    pie: {
+                        innerSize: '60%',
+                        dataLabels: {enabled: true, format: '{point.name}: {point.percentage:.1f}%'}
+                    }
+                },
+                series: [{name: '인원', data: gData}],
+                legend: {enabled: true},
+                credits: {enabled: false}
+            });
+
+        } catch (e) {
+            const el = document.getElementById('genderChart');
+            if (el) el.innerHTML = '<div class="text-muted">성별 데이터를 불러오지 못했습니다.</div>';
+        }
+
+
+        // 3) 질문별 응답 분포 (%) — 응답별(점수별) 그룹형 가로 막대
+        try {
+            const r = await fetch(statsEndpoint + '/score-pct');
+            if (!r.ok) throw new Error();
+            const rows = await r.json();
+
+            // 질문별로 묶기
+            const byQ = {};
+            rows.forEach(row => {
+                const qid = row.questionId ?? row.QUESTIONID;
+                (byQ[qid] ||= {
+                    order: Number(row.questionOrder ?? row.QUESTIONORDER) || 0,
+                    text: row.questionText ?? row.QUESTIONTEXT ?? '',
+                    rows: []
+                }).rows.push(row);
+            });
+
+            const questions = Object.values(byQ).sort((a, b) => a.order - b.order);
+            const categories = questions.map(q => {
+                const t = q.text || '';
+                return q.order + '. ' + (t.length > 24 ? t.substring(0, 24) + '…' : t);
+            });
+
+            // 점수(응답값) 큰 것부터 정렬해서 시리즈 구성
+            const optionValues = [5, 4, 3, 2, 1];
+            const colors = ['#28a745', '#8bc34a', '#ffc107', '#fd7e14', '#dc3545'];
+
+            const series = optionValues.map((v, i) => ({
+                name: v + '점',
+                // 각 질문마다 해당 점수의 %를 y로, count를 point.custom에 넣어서 툴팁에 같이 표기
+                data: questions.map(q => {
+                    const hit = q.rows.find(x => Number(x.optionValue ?? x.OPTIONVALUE) === v);
+                    const pct = hit ? (hit.pct ?? hit.PCT) : 0;
+                    const cnt = hit ? (hit.cnt ?? hit.CNT) : 0;
+                    return {y: Number(pct) || 0, count: Number(cnt) || 0};
+                }),
+                color: colors[i]
+            }));
+
+            // 그룹형 가로 막대 (stacking 없음, grouping 기본 true)
+            hcStacked = Highcharts.chart('stackedPct', {
+                chart: {type: 'bar'},
+                title: {text: '질문별 응답 분포'},
+                xAxis: {categories, title: {text: null}},
+                yAxis: {
+                    min: 0, max: 100,
+                    title: {text: null},
+                    labels: {format: '{title}%'}
+                },
+                legend: {reversed: false},
+                tooltip: {
+                    shared: true,
+                    formatter: function () {
+                        const cat =
+                            (this.points && this.points[0] &&
+                                (this.points[0].key || (this.points[0].point && this.points[0].point.category))) || this.x;
+                        const header = '<b>' + cat + '</b><br/>';
+                        const lines = (this.points || []).map(p => {
+                            const pct = Highcharts.numberFormat(p.y, 1) + '%';
+                            const cnt = (p.point && Number.isFinite(p.point.count))
+                                ? ' (' + Highcharts.numberFormat(p.point.count, 0) + '명)'
+                                : '';
+                            return '<span style="color:' + p.color + '">●</span> ' +
+                                p.series.name + ': <b>' + pct + '</b>' + cnt;
+                        });
+                        return header + lines.join('<br/>');
+                    }
+                },
+                plotOptions: {
+                    series: {
+                        grouping: true,      // 그룹 배치
+                        borderWidth: 0,
+                        pointPadding: 0.1,
+                        groupPadding: 0.12,
+                        dataLabels: {enabled: false} // 원하면 true로
+                    }
+                },
+                series,
+                credits: {enabled: false}
+            });
+        } catch {
+            document.getElementById('stackedPct').innerHTML =
+                '<div class="text-muted">질문별 분포 데이터를 불러오지 못했습니다.</div>';
+        }
+
+        // (B) 연령대 분포 ─ 도넛 (아래 오른쪽, 4번째 칸)
+        const ra = await fetch(statsEndpoint + '/age-bucket');
+        if (!ra.ok) throw new Error('age');
+        const aRows = await ra.json(); // [{BUCKET:'20대', CNT:..}, ...]
+
+        const order = {'10대': 10, '20대': 20, '30대': 30, '40대': 40, '50대': 50, '60대+': 60, '미상': 999};
+        aRows.sort((a, b) => {
+            const A = String(a.bucket ?? a.BUCKET);
+            const B = String(b.bucket ?? b.BUCKET);
+            return (order[A] || 999) - (order[B] || 999);
+        });
+
+        const aData = aRows.map(r => ({
+            name: String(r.bucket ?? r.BUCKET),
+            y: Number(r.cnt ?? r.CNT) || 0
+        }));
+
+        Highcharts.chart('ageChart', {
+            chart: {type: 'pie'},
+            title: {text: '연령대 분포'},
+            tooltip: {
+                pointFormatter: function () {
+                    return '<b>' + Highcharts.numberFormat(this.y, 0) + '</b>명 (' +
+                        Highcharts.numberFormat(this.percentage, 1) + '%)';
+                }
+            },
+            plotOptions: {
+                pie: {
+                    innerSize: '60%',
+                    dataLabels: {enabled: true, format: '{point.name}: {point.percentage:.1f}%'}
+                }
+            },
+            series: [{name: '인원', data: aData}],
+            legend: {enabled: true},
+            credits: {enabled: false}
+        });
+
+        new bootstrap.Modal(document.getElementById('statsModal')).show();
+    }
+
+    // ===== 아래 두 함수는 그대로 사용 =====
+    function changeStatus(surveyId, nextStatus) {
+        if (!confirm('정말로 상태를 변경하시겠습니까?')) return;
+        const CP = '${pageContext.request.contextPath}' || '';
+        location.href = CP + '/admin/survey/changeStatus?surveyId=' + surveyId + '&useYn=' + nextStatus;
+    }
+
+    function toggleDetail(surveyId) {
+        const detailRow = document.getElementById('detail-' + surveyId);
+        const container = document.getElementById('question-container-' + surveyId);
+
+        if (detailRow.style.display === 'none') {
+            detailRow.style.display = 'table-row';
+            if (container.dataset.loaded === 'false') {
+                container.innerHTML = "<em class='text-muted'>문항 정보를 불러오는 중입니다...</em>";
+                const CP = '${pageContext.request.contextPath}' || '';
+                fetch(CP + '/admin/survey/detailData?surveyId=' + surveyId)
+                    .then(function (r) {
+                        if (!r.ok) throw new Error();
+                        return r.json();
+                    })
+                    .then(function (data) {
+                        var html = '<ol>';
+                        data.questions.forEach(function (q) {
+                            html += '<li><strong>' + q.questionText + '</strong><ul>';
+                            q.options.forEach(function (opt) {
+                                html += '<li>' + opt.optionText + ' (값: ' + opt.optionValue + ')</li>';
+                            });
+                            html += '</ul></li>';
+                        });
+                        html += '</ol>';
+                        container.innerHTML = html;
+                        container.dataset.loaded = 'true';
+                    })
+                    .catch(function () {
+                        container.innerHTML = "<em class='text-danger'>문항 로딩 실패</em>";
+                    });
+            }
+        } else {
+            detailRow.style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>

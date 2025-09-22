@@ -1,0 +1,190 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+
+<%-- 공통 상단 --%>
+<%@ include file="/WEB-INF/views/include/top.jsp" %>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/mypagestyle.css"/>
+
+<style>
+    /* 레이아웃 통일은 mypagestyle.css로 처리. 여기선 최소 보완만 */
+    .biz-info-list .info-line {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 14px;
+    }
+
+    .biz-info-list .info-line i {
+        width: 26px;
+        text-align: center;
+        font-size: 1.2em;
+        color: #3498db;
+    }
+
+    .biz-info-empty {
+        text-align: center;
+        padding: 38px 10px;
+        color: #555;
+    }
+
+    .form-row-gap .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-actions {
+        text-align: right;
+        margin-top: 18px;
+    }
+
+    .alert-box {
+        margin-bottom: 20px;
+        padding: 14px 16px;
+        border-radius: 6px;
+    }
+
+    .alert-success {
+        background: #e9f7ef;
+        border: 1px solid #d4efdf;
+        color: #1e8449;
+    }
+
+    .alert-danger {
+        background: #fdedec;
+        border: 1px solid #f5b7b1;
+        color: #c0392b;
+    }
+</style>
+
+<div class="container">
+    <%@ include file="/WEB-INF/views/include/mySideBar.jsp" %>
+
+    <main>
+        <div class="mypage-header">
+            <h2 style="display:flex; align-items:center; gap:8px; position:relative;">
+                사업자 등록 정보
+                <span style="position:relative;">
+          <i id="help-icon" class="fas fa-question-circle" style="font-size:20px; color:#3498db; cursor:pointer;"></i>
+          <div id="tooltip-box">사업자 등록번호/회사명/개업일자를 관리하는 페이지입니다.</div>
+        </span>
+            </h2>
+            <c:if test="${not empty errorMessage}">
+                <div class="alert-box alert-danger"><i class="fas fa-exclamation-triangle"></i> ${errorMessage}</div>
+            </c:if>
+            <c:if test="${not empty successMessage}">
+                <div class="alert-box alert-success"><i class="fas fa-check-circle"></i> ${successMessage}</div>
+            </c:if>
+        </div>
+
+        <div class="user-info-section" id="bizInfoSection">
+            <c:choose>
+                <c:when test="${not empty loginUser.usersBizIdVO.bizNumber}">
+                    <h3>등록된 사업자 정보</h3>
+                    <div class="biz-info-list" style="margin-top:10px;">
+                        <div class="info-line">
+                            <i class="fas fa-id-card-alt"></i>
+                            <div class="info-item" style="margin:0;">
+                                <label>사업자등록번호</label>
+                                <span>${loginUser.usersBizIdVO.bizNumber}</span>
+                            </div>
+                        </div>
+                        <div class="info-line">
+                            <i class="fas fa-building"></i>
+                            <div class="info-item" style="margin:0;">
+                                <label>회사명</label>
+                                <span>${loginUser.usersBizIdVO.companyName}</span>
+                            </div>
+                        </div>
+                        <div class="info-line">
+                            <i class="fas fa-calendar-alt"></i>
+                            <div class="info-item" style="margin:0;">
+                                <label>개업일자</label>
+                                <span>${loginUser.usersBizIdVO.startDate}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons" style="margin-top:24px;">
+                        <button type="button" class="btn-edit" onclick="showRegistrationForm()">
+                            <i class="fas fa-edit"></i> 변경하기
+                        </button>
+                    </div>
+                </c:when>
+
+                <c:otherwise>
+                    <h3>사업자 정보</h3>
+                    <div class="biz-info-empty">
+                        사업자 등록 정보가 없습니다.<br/>사업자 정보를 등록하시면 더 많은 서비스를 이용할 수 있습니다.
+                    </div>
+                    <div class="action-buttons">
+                        <button type="button" class="btn-edit" onclick="showRegistrationForm()">
+                            <i class="fas fa-edit"></i> 등록하기
+                        </button>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </div>
+
+        <div class="user-info-section" id="bizFormSection" style="display:none;">
+            <h3>사업자 등록/변경</h3>
+            <form action="${pageContext.request.contextPath}/my/profile/biz/signup" method="post" class="form-row-gap">
+                <div class="form-group">
+                    <label for="business_number">사업자등록번호</label>
+                    <input type="text" class="form-control" id="business_number" name="bizNumber"
+                           placeholder="예: 123-45-67890"
+                           value="${loginUser.usersBizIdVO.bizNumber}">
+                </div>
+                <div class="form-group">
+                    <label for="company_name">회사명</label>
+                    <input type="text" class="form-control" id="company_name" name="companyName"
+                           value="${loginUser.usersBizIdVO.companyName}">
+                </div>
+                <div class="form-group">
+                    <label for="start_date">개업일자</label>
+                    <input type="date" class="form-control" id="start_date" name="startDate"
+                           value="${loginUser.usersBizIdVO.startDate}">
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-success" onclick="hideRegistrationForm()">취소</button>
+                    <button type="submit" class="btn-edit">저장</button>
+                </div>
+            </form>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // 툴팁
+    (function () {
+        const helpIcon = document.getElementById('help-icon');
+        const tooltip = document.getElementById('tooltip-box');
+        if (helpIcon && tooltip) {
+            const show = () => tooltip.style.display = 'block';
+            const hide = () => tooltip.style.display = 'none';
+            helpIcon.addEventListener('mouseenter', show);
+            helpIcon.addEventListener('mouseleave', hide);
+            tooltip.addEventListener('mouseenter', show);
+            tooltip.addEventListener('mouseleave', hide);
+        }
+    })();
+
+    // 폼 토글
+    function showRegistrationForm() {
+        document.getElementById('bizInfoSection').style.display = 'none';
+        document.getElementById('bizFormSection').style.display = 'block';
+    }
+
+    function hideRegistrationForm() {
+        document.getElementById('bizFormSection').style.display = 'none';
+        document.getElementById('bizInfoSection').style.display = 'block';
+    }
+</script>
+
+<%-- 공통 하단 --%>
+<%@ include file="/WEB-INF/views/include/footer.jsp" %>

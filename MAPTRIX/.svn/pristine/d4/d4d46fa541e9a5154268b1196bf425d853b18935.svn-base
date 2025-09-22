@@ -1,0 +1,89 @@
+package kr.or.ddit.market.detailed.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import kr.or.ddit.market.detailed.dto.request.ClusterGridDataDto;
+import kr.or.ddit.market.detailed.dto.request.GravityGridDataDto;
+import kr.or.ddit.market.detailed.dto.request.GridAnalysisRequestDto;
+import kr.or.ddit.market.detailed.dto.request.LogisticGridDataDto;
+import kr.or.ddit.market.detailed.dto.response.ClusterAnalysisResponseDto;
+import kr.or.ddit.market.detailed.dto.response.GravityAnalysisResponseDto;
+import kr.or.ddit.market.detailed.dto.response.GridAnalysisResponseDto;
+import kr.or.ddit.market.detailed.dto.response.LogisticAnalysisResponseDto;
+import kr.or.ddit.market.detailed.service.MarketDetailedService;
+import lombok.extern.slf4j.Slf4j;
+
+// 상세분석
+// API용 경로는 /api로 명확히 구분
+@RequestMapping("/api/market/detailed")
+@Slf4j
+@RestController
+public class MarketDetailedApiController {
+	
+	// [핵심 변경] GeminiService에 대한 의존성을 MarketDetailedService로 교체
+	@Autowired
+    private MarketDetailedService marketDetailedService;
+
+	
+	//(1) 상세분석 - (다중회귀) - 격자 ai 해석
+	@PostMapping("/analyze-grid")
+    public ResponseEntity<GridAnalysisResponseDto> analyzeGrid(@RequestBody GridAnalysisRequestDto requestDto) {
+        log.info("Received grid analysis request for GID: {}", requestDto.getGid());
+        try {
+            // [핵심 변경] 호출 대상을 marketDetailedService로 변경
+            GridAnalysisResponseDto analysisResult = marketDetailedService.analyzeGridByProperties(requestDto);
+            return ResponseEntity.ok(analysisResult);
+        } catch (Exception e) {
+            log.error("Error during AI grid analysis for GID: {}", requestDto.getGid(), e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+	
+	
+	//(2) 상세분석 - (군집분석) - 격자 ai 해석
+	@PostMapping("/analyze-cluster-grid")
+    public ResponseEntity<ClusterAnalysisResponseDto> analyzeClusterGrid(@RequestBody ClusterGridDataDto requestDto) {
+        log.info("Received cluster analysis request for GID: {}", requestDto.getGid());
+        try {
+            // [핵심 변경] 호출 대상을 marketDetailedService로 변경
+            ClusterAnalysisResponseDto analysisResult = marketDetailedService.analyzeClusterGrid(requestDto);
+            return ResponseEntity.ok(analysisResult);
+        } catch (Exception e) {
+            log.error("Error during AI cluster analysis for GID: {}", requestDto.getGid(), e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+	
+	//(3) 상세분석 - (로지스틱분석) - 격자 ai 해석
+	@PostMapping("/analyze-logistic-grid")
+    public ResponseEntity<LogisticAnalysisResponseDto> analyzeLogisticGrid(@RequestBody LogisticGridDataDto requestDto) {
+        log.info("Received logistic analysis request for GID: {}", requestDto.getGid());
+        try {
+            // [핵심 변경] 호출 대상을 marketDetailedService로 변경
+            LogisticAnalysisResponseDto analysisResult = marketDetailedService.analyzeLogisticGrid(requestDto);
+            return ResponseEntity.ok(analysisResult);
+        } catch (Exception e) {
+            log.error("Error during AI logistic analysis for GID: {}", requestDto.getGid(), e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+	
+	//(4) 상세분석 - (중력모형) - 격자 ai 해석
+	@PostMapping("/analyze-gravity-grid")
+    public ResponseEntity<GravityAnalysisResponseDto> analyzeGravityGrid(@RequestBody GravityGridDataDto requestDto) {
+        log.info("Received gravity model analysis request for GID: {}", requestDto.getGid());
+        try {
+            // [핵심 변경] 호출 대상을 marketDetailedService로 변경
+            GravityAnalysisResponseDto analysisResult = marketDetailedService.analyzeGravityGrid(requestDto);
+            return ResponseEntity.ok(analysisResult);
+        } catch (Exception e) {
+            log.error("Error during AI gravity model analysis for GID: {}", requestDto.getGid(), e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+}

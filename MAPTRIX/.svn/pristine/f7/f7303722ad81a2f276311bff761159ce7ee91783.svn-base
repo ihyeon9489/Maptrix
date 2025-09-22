@@ -1,0 +1,80 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+
+<jsp:include page="/WEB-INF/views/include/top.jsp" />
+
+<main id="container" class="container">
+    <div class="content">
+        <div class="page-tit">
+            <h2>오픈 API 신청 관리</h2>
+            <p>사용자들이 제출한 오픈 API 이용 신청 목록입니다. '심사하기'를 눌러 처리해주세요.</p>
+        </div>
+
+        <div class="search-form-area" style="margin-bottom: 20px; text-align: center;">
+            <form name="searchForm" action="/admin/openapi/applications" method="get">
+                <input type="text" name="keyword" value="${articlePage.keyword}" placeholder="신청자 또는 API 이름으로 검색">
+                <button type="submit">검색</button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-list">
+                <thead>
+                    <tr>
+                        <th scope="col">신청ID</th>
+                        <th scope="col">신청 API</th>
+                        <th scope="col">신청자</th>
+                        <th scope="col">신청일</th>
+                        <th scope="col">상태</th>
+                        <th scope="col">관리</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <c:choose>
+                        <%-- [수정] applicationList -> articlePage.content --%>
+                        <c:when test="${not empty articlePage.content}">
+                            <c:forEach items="${articlePage.content}" var="app">
+                                <tr>
+                                    <td>${app.applicationId}</td>
+                                    <td class="text-left">${app.apiNameKr}</td>
+                                    <td>${app.userName} (${app.userId})</td>
+                                    <td><fmt:formatDate value="${app.applicatedAt}" pattern="yyyy-MM-dd HH:mm"/></td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${app.status == '제출완료'}"><span class="status-pending">${app.status}</span></c:when>
+                                            <c:when test="${app.status == '승인'}"><span class="status-approved">${app.status}</span></c:when>
+                                            <c:when test="${app.status == '반려'}"><span class="status-rejected">${app.status}</span></c:when>
+                                            <c:otherwise>${app.status}</c:otherwise>
+                                        </c:choose>
+                                    </td>
+                                    <td>
+                                            <a href="/admin/openapi/applications/detail?appId=${app.applicationId}" class="btn-small">심사하기</a>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                        </c:when>
+                        <c:otherwise>
+                            <tr>
+                                <td colspan="6">
+                                    <c:if test="${not empty articlePage.keyword}">
+                                        '${articlePage.keyword}'에 대한 검색 결과가 없습니다.
+                                    </c:if>
+                                    <c:if test="${empty articlePage.keyword}">
+                                        접수된 API 이용 신청이 없습니다.
+                                    </c:if>
+                                </td>
+                            </tr>
+                        </c:otherwise>
+                    </c:choose>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="paging-area" style="margin-top: 20px;">
+            ${articlePage.pagingArea}
+        </div>
+
+    </div>
+</main>
+<jsp:include page="/WEB-INF/views/include/footer.jsp" />

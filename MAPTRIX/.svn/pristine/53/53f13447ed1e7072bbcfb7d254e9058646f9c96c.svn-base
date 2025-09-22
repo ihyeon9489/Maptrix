@@ -1,0 +1,17 @@
+package kr.or.ddit.common.vo.openapi;
+
+import lombok.Data;
+
+/**
+ * 제공 API 서비스 정보를 담기 위한 VO 클래스
+ */
+@Data
+public class ApiServiceVO {
+    private int apiId; // API ID
+    private String apiCategory; // API 구분
+    private String apiNameKr; // API 국문명
+    private String apiDesc; // API 설명
+    private String supportedFormats; // 제공 형태
+    private String dataSourceInfo; // 데이터 소스 정보
+    private String serviceType; // 서비스타입
+}

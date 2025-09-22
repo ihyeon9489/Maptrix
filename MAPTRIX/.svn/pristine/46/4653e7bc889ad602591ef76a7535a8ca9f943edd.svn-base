@@ -1,0 +1,14 @@
+package kr.or.ddit.cs.org.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+
+import kr.or.ddit.cs.org.vo.OrgEmpVO;
+
+@Mapper
+public interface OrgEmpMapper {
+    List<OrgEmpVO> selectOrgEmpList();
+
+    List<OrgEmpVO> selectAllEmployees();
+}

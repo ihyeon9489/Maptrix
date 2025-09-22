@@ -1,0 +1,76 @@
+ package kr.or.ddit.community.free.controller;
+
+import java.util.List;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import jakarta.servlet.http.HttpSession;
+import kr.or.ddit.common.vo.code.CodeBizVO;
+import kr.or.ddit.common.vo.user.UsersVO;
+import kr.or.ddit.community.free.service.ChatMessageService;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.service.CodeBizService;
+import kr.or.ddit.community.free.vo.ChatMessagesVO;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/comm/free")
+@RequiredArgsConstructor
+//커뮤니티의 메인 컨트롤러 
+public class CommunityController {
+
+    private final ChatRoomService chatRoomService;
+    private final ChatMessageService chatMessageService;
+    private final CodeBizService codeBizService;
+
+    @GetMapping("/{bizCodeId}") // ★★★ URL 끝에 /chat 없음
+    public String showBoardAndChatPage(@PathVariable("bizCodeId") String bizCodeId, Model model) {
+        log.info("통합 커뮤니티 페이지 요청. bizCodeId: {}", bizCodeId);
+
+        CodeBizVO bizInfo = codeBizService.getBizInfoByCode(bizCodeId);
+        model.addAttribute("bizInfo", bizInfo);
+
+        ChatRoomsVO room = chatRoomService.findRoomByBizCode(bizCodeId);
+        if (room == null) {
+            // ... (방 생성 로직은 그대로) ...
+            ChatRoomsVO newRoom = new ChatRoomsVO();
+            newRoom.setBizCodeId(bizCodeId);
+            if(bizInfo != null) newRoom.setRoomName(bizInfo.getBizName() + " 정보 공유방");
+            else newRoom.setRoomName(bizCodeId + " 정보 공유방");
+            chatRoomService.createRoom(newRoom);
+            room = newRoom;
+        }
+
+        if (room != null && room.getRoomId() > 0) {
+            List<ChatMessagesVO> messageHistory = chatMessageService.getMessageHistory(room.getRoomId());
+            model.addAttribute("room", room);
+            model.addAttribute("messageHistory", messageHistory);
+        } else {
+            model.addAttribute("errorMessage", "채팅방 정보를 가져오는 데 실패했습니다.");
+        }
+        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            // 항상 사용 가능한 uid
+            model.addAttribute("loginUserId", auth.getName());
+
+            // UsersVO도 가능하면 함께
+            Object p = auth.getPrincipal();
+            if (p instanceof UsersVO u) {
+                model.addAttribute("loginUser", u);
+            }
+        }
+        return "comm/free/boardAndChat";
+    }	
+
+}

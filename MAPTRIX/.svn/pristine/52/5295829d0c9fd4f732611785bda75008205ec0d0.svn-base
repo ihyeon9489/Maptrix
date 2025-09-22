@@ -1,0 +1,14 @@
+package kr.or.ddit.attraction.apply.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+
+import kr.or.ddit.attraction.apply.vo.StBizApplyVO;
+
+@Mapper
+public interface StBizApplyMapper {
+	int insertStBizApply(StBizApplyVO info);
+
+	List<StBizApplyVO> stBizApplyList(StBizApplyVO info);
+}

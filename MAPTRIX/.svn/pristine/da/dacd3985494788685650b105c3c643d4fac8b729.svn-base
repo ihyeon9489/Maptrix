@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.attraction.apply.mapper.StBizApplyMapper">
+	<!-- 폼 인서트 -->
+	<insert id="insertStBizApply" parameterType="kr.or.ddit.attraction.apply.vo.StBizApplyVO">
+		INSERT INTO ST_BIZ_APPLY (
+            APPLY_ID,
+            USER_ID,
+            ADMIN_ID,
+            STATUS,
+            MEMO,
+            APPLICATED_AT,
+            ACCEPT_AT,
+            ADDRESS1,
+            ADDRESS2,
+            LON,
+            LAT,
+            ADMIN_CONTACT,
+            ADMIN_EMAIL
+        ) VALUES (
+             SEQ_ST_BIZ_APPLY_ID.NEXTVAL,
+            #{userId},
+            NULL,
+            '처리중',
+            #{memo},
+            SYSDATE,
+            NULL,
+            #{address1},
+            #{address2},
+            #{lon},
+            #{lat},
+            #{adminContact},
+            #{adminEmail}
+        )
+	</insert>
+	
+	<update id="updateStBizApply" parameterType="kr.or.ddit.attraction.apply.vo.StBizApplyVO">
+UPDATE ST_BIZ_APPLY
+   SET STATUS = '접수완료'
+ WHERE APPLY_ID = #{applyId}
+	</update>
+	
+	<select id="stBizApplyList" parameterType="kr.or.ddit.attraction.apply.vo.StBizApplyVO">
+		SELECT
+			APPLY_ID
+			, USER_ID
+			, ADMIN_ID
+			, STATUS
+			, MEMO
+			, APPLICATED_AT
+			, ACCEPT_AT
+			, ADDRESS1
+			, ADDRESS2
+			, LON
+			, LAT
+			, ADMIN_CONTACT
+			, ADMIN_EMAIL
+		FROM
+			ST_BIZ_APPLY
+		WHERE
+			1 = 1
+			<if test="userId != null and userId != ''">
+			AND USER_ID = #{userId}
+			</if>
+			<if test="status != null and status != ''">
+			AND STATUS = #{status}
+			</if>
+	</select>
+	
+	
+	<!--관리자jsp페이징  -->
+	<select id="getStBizApplyList" parameterType="map" resultType="kr.or.ddit.attraction.apply.vo.StBizApplyVO">
+		SELECT * FROM (
+			SELECT A.*, ROWNUM RNUM FROM (
+				SELECT
+					APPLY_ID
+					, USER_ID
+					, ADMIN_ID
+					, STATUS
+					, MEMO
+					, APPLICATED_AT
+					, ACCEPT_AT
+					, ADDRESS1
+					, ADDRESS2
+					, LON
+					, LAT
+					, ADMIN_CONTACT
+					, ADMIN_EMAIL
+				FROM
+					ST_BIZ_APPLY
+				WHERE 1=1
+ 				<if test="searchKeyword != null and searchKeyword != ''">
+					AND (
+					USER_ID LIKE '%' || #{searchKeyword} || '%'
+					OR ADMIN_CONTACT LIKE '%' || #{searchKeyword} || '%'
+					OR ADMIN_EMAIL LIKE '%' || #{searchKeyword} || '%'
+					OR MEMO LIKE '%' || #{searchKeyword} || '%'
+					)
+				</if>
+				<if test="searchType != null and searchType != ''">
+					<choose>
+						<when test="searchType == 'USER_Y'">
+							AND STATUS IS NULL
+						</when>
+						<when test="searchType == 'USER_N'">
+							AND STATUS IS NULL
+						</when>
+					</choose>
+				</if>
+				ORDER BY APPLICATED_AT DESC
+			) A
+			WHERE ROWNUM &lt;= #{endRow}
+		)
+		WHERE RNUM &gt;= #{startRow}
+	</select>
+	
+</mapper>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.openapi.apply.mapper.OpenApiMapper">
+
+    <select id="selectApiList" resultType="kr.or.ddit.common.vo.openapi.ApiServiceVO" >
+        SELECT
+            SVC.API_ID,
+            CD.CODE_NAME AS apiCategory, -- 카테고리 ID 대신 이름 조회
+            SVC.API_NAME_KR,
+            SVC.API_DESC
+        FROM
+            API_SERVICE SVC
+        LEFT JOIN
+            CODE_DETAIL CD ON SVC.API_CATEGORY = CD.CODE_ID
+        ORDER BY
+            SVC.API_ID DESC
+    </select>
+
+    <select id="selectApiById" parameterType="long" resultType="kr.or.ddit.common.vo.openapi.ApiServiceVO">
+        SELECT
+            SVC.API_ID,
+            CATE.CODE_NAME AS apiCategory,
+            SVC.API_NAME_KR,
+            SVC.API_DESC,
+            TYPE.CODE_NAME AS serviceType,
+            FORMAT.CODE_NAME AS supportedFormats,
+            SVC.DATA_SOURCE_INFO
+        FROM
+            API_SERVICE SVC
+        LEFT JOIN
+            CODE_DETAIL CATE ON SVC.API_CATEGORY = CATE.CODE_ID
+        LEFT JOIN
+            CODE_DETAIL TYPE ON SVC.SERVICE_TYPE = TYPE.CODE_ID
+        LEFT JOIN
+            CODE_DETAIL FORMAT ON SVC.SUPPORTED_FORMATS = FORMAT.CODE_ID
+        WHERE
+            SVC.API_ID = #{apiId}
+    </select>
+
+    <insert id="insertApplication" parameterType="kr.or.ddit.common.vo.openapi.ApiApplicationVO">
+        INSERT INTO API_APPLICATION (
+            APPLICATION_ID
+            ,API_ID
+            ,USER_ID
+            ,PURPOSE_DESC
+            ,STATUS
+            ,APPLICATED_AT
+        ) VALUES (
+            SEQ_API_APPLICATION_ID.NEXTVAL
+            ,#{apiId}
+            ,#{userId}
+            ,#{purposeDesc}
+            ,'PENDING'
+            ,SYSDATE
+        )
+    </insert>
+    
+	<select id="selectMySubscriptionList" parameterType="String" resultType="kr.or.ddit.openapi.apply.vo.MySubscriptionVO">
+        SELECT
+            S.SUBSCRIPTION_ID,
+            S.API_KEY,
+            S.SECRET_KEY,
+            S.STARTED_AT,
+            S.EXPIRED_AT,
+            SVC.API_ID,
+            SVC.API_NAME_KR,
+            SVC.API_DESC,
+            SVC.BASE_URL,
+            SVC.REQUEST_PARAMS_DESC,
+            SVC.SAMPLE_CODE,
+            SVC.API_CAUTIONS,
+            SVC.DAILY_CALL_LIMIT,
+            SVC.REQUEST_ENDPOINT,
+            CATE.CODE_NAME AS apiCategoryName,      -- 카테고리 이름
+            TYPE.CODE_NAME AS serviceTypeName,      -- 서비스 타입 이름
+            FORMAT.CODE_NAME AS supportedFormatsName  -- 포맷 이름
+        FROM
+            API_SUBSCRIPTIONS S
+        JOIN
+            API_SERVICE SVC ON S.API_ID = SVC.API_ID
+        LEFT JOIN
+            CODE_DETAIL CATE ON SVC.API_CATEGORY = CATE.CODE_ID
+        LEFT JOIN
+            CODE_DETAIL TYPE ON SVC.SERVICE_TYPE = TYPE.CODE_ID
+        LEFT JOIN
+            CODE_DETAIL FORMAT ON SVC.SUPPORTED_FORMATS = FORMAT.CODE_ID
+        WHERE
+            S.USER_ID = #{userId}
+        ORDER BY
+            S.STARTED_AT DESC
+    </select>
+
+</mapper>

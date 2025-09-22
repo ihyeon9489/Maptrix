@@ -1,0 +1,58 @@
+package kr.or.ddit.openapi.apply.service.impl;
+
+import java.util.List;
+
+import org.commonmark.node.Node;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.common.vo.openapi.ApiApplicationVO;
+import kr.or.ddit.common.vo.openapi.ApiServiceVO;
+import kr.or.ddit.openapi.apply.mapper.OpenApiMapper;
+import kr.or.ddit.openapi.apply.service.OpenApiService;
+import kr.or.ddit.openapi.apply.vo.MySubscriptionVO;
+
+@Service
+public class OpenApiServiceImpl implements OpenApiService {
+
+    @Autowired
+    private OpenApiMapper openApiMapper;
+
+    @Override
+    public List<ApiServiceVO> getApiList() {
+        return openApiMapper.selectApiList();
+    }
+
+    @Override
+    public ApiServiceVO getApiById(long apiId) {
+        return openApiMapper.selectApiById(apiId);
+    }
+
+    @Override
+    public int submitApplication(ApiApplicationVO applicationVO) {
+        // 컨트롤러에서 로그인한 사용자의 ID를 세팅해준다는 가정
+        return openApiMapper.insertApplication(applicationVO);
+    }
+    
+    @Override
+    public List<MySubscriptionVO> findMySubscriptionList(String userId) {
+        List<MySubscriptionVO> list = openApiMapper.selectMySubscriptionList(userId);
+        
+        // [추가] Markdown-to-HTML 변환 로직
+        Parser parser = Parser.builder().build();
+        HtmlRenderer renderer = HtmlRenderer.builder().build();
+        
+        for (MySubscriptionVO vo : list) {
+            if (vo.getRequestParamsDesc() != null) {
+                Node document = parser.parse(vo.getRequestParamsDesc());
+                String html = renderer.render(document);
+                // 변환된 HTML을 VO에 담아 View로 전달 (VO에 setRequestParamsDescHtml 필드 추가 필요)
+                vo.setRequestParamsDescHtml(html); 
+            }
+        }
+        
+        return list;
+    }
+}

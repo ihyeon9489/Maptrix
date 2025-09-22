@@ -1,0 +1,17 @@
+package kr.or.ddit.community.free.mapper;
+
+import org.apache.ibatis.annotations.Mapper;
+
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+
+@Mapper
+public interface ChatRoomMapper {
+
+    /**
+     * 업종 코드(bizCodeId)로 채팅방 정보를 조회합니다.
+     * @param bizCodeId 조회할 업종 중분류 코드
+     * @return 채팅방 VO
+     */
+    ChatRoomsVO selectRoomByBizCode(String bizCodeId);
+
+}

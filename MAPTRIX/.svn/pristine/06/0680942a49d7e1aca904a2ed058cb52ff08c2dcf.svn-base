@@ -1,0 +1,86 @@
+package kr.or.ddit.user.my.community.controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.common.vo.code.CodeBizVO;
+import kr.or.ddit.common.vo.user.UsersVO;
+import kr.or.ddit.community.free.service.ChatMessageService;
+import kr.or.ddit.community.free.service.ChatRoomService;
+import kr.or.ddit.community.free.service.CodeBizService;
+import kr.or.ddit.community.free.vo.ChatMessagesVO;
+import kr.or.ddit.community.free.vo.ChatRoomsVO;
+import kr.or.ddit.user.my.community.service.MypageService;
+import kr.or.ddit.user.my.community.vo.MyActivityVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/my/comm")
+@RequiredArgsConstructor
+public class MypageController {
+
+	private final ChatRoomService chatRoomService;
+    private final ChatMessageService chatMessageService;
+    private final CodeBizService codeBizService;
+	
+    private final MypageService mypageService;
+    
+    @GetMapping("/activity")
+    public String showBoardAndChatPage(
+            @RequestParam(required = false) Integer postId,  // postId 파라미터 추가
+            Model model) {
+
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            // 항상 사용 가능한 uid
+            model.addAttribute("loginUserId", auth.getName());
+
+            // UsersVO도 가능하면 함께
+            Object p = auth.getPrincipal();
+            if (p instanceof UsersVO u) {
+                model.addAttribute("loginUser", u);
+            }
+        }
+        return "my/community/boardAndChat";
+    }
+
+    @GetMapping("/activity2")
+    public String showMyActivity(
+            @RequestParam(value = "currentPage", defaultValue = "1") int currentPage,
+            @RequestParam(value = "activityType", required = false) String activityType, // <--- 이 부분 추가
+            Model model,
+            Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+        String userId = authentication.getName();
+
+        // 1. 활동 요약 정보 조회
+        Map<String, Integer> summary = mypageService.getActivitySummary(userId);
+        model.addAttribute("summary", summary);
+
+        // 2. 활동 목록 페이징 조회
+        int size = 10;
+        // activityType 파라미터를 서비스로 전달
+        ArticlePage<MyActivityVO> articlePage = mypageService.getActivityList(userId, currentPage, size, activityType); // <--- 이 부분 수정
+        articlePage.setUrl("/my/comm/activity"); // Set the correct URL for pagination
+        model.addAttribute("articlePage", articlePage);
+        model.addAttribute("currentActivityType", activityType); // <--- 이 부분 추가
+
+        return "my/community/myActivity";
+    }
+}

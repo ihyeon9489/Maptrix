@@ -1,0 +1,215 @@
+package kr.or.ddit.cs.notice.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import kr.or.ddit.common.code.service.CodeService;
+import kr.or.ddit.common.code.vo.CodeDetailVO;
+import kr.or.ddit.common.file.service.FileService;
+import kr.or.ddit.common.file.vo.FileDetailVO;
+import kr.or.ddit.common.util.ArticlePage;
+import kr.or.ddit.common.util.UploadController;
+import kr.or.ddit.cs.notice.service.CsNoticePostService;
+import kr.or.ddit.cs.notice.vo.CsNoticePostVO;
+import kr.or.ddit.user.signin.service.impl.CustomUser;
+
+/**
+ * @class Name : NoticeController.java
+ * @description : 고객센터 공지사항 게시판의 CRUD를 담당하는 컨트롤러입니다. 목록 조회, 상세 조회, 등록, 수정 기능을 제공하며, 등록/수정은 관리자만 가능합니다.
+ */
+@EnableMethodSecurity(
+        securedEnabled = true,
+        prePostEnabled = true
+)
+@Controller
+@RequestMapping("/cs/notice")
+public class NoticeController {
+
+    private final UploadController uploadController;
+    private final CsNoticePostService noticeService;
+    private final FileService fileService;
+    private final CodeService codeService;
+
+    @Autowired
+    public NoticeController(CsNoticePostService noticeService, UploadController uploadController, FileService fileService, CodeService codeService) {
+        this.noticeService = noticeService;
+        this.uploadController = uploadController;
+        this.fileService = fileService;
+        this.codeService = codeService;
+    }
+
+    /**
+     * @method Name : list
+     * @description : 공지사항 목록을 조회합니다. 카테고리 필터링, 키워드 검색, 페이징을 지원합니다.
+     * @param currentPage : 현재 페이지 번호
+     * @param catCodeId   : 필터링할 카테고리 코드 ID
+     * @param keyword     : 검색할 키워드
+     * @param model       : View에 데이터를 전달하기 위한 Model 객체
+     * @return "cs/notice/list" : 공지사항 목록 페이지 뷰 이름
+     */
+    @GetMapping
+    public String list(
+            @RequestParam(value = "currentPage", defaultValue = "1") int currentPage,
+            @RequestParam(value = "catCodeId", required = false) String catCodeId,
+            @RequestParam(value="keyword",   required=false, defaultValue="") String keyword,
+            Model model
+    ) {
+        List<CodeDetailVO> details = codeService.getCodeDetailList("NT101");
+        model.addAttribute("codeDetails", details);
+
+        Map<String, Object> map = new HashMap<>();
+        if (catCodeId != null && !catCodeId.isEmpty()) {
+            map.put("catCodeId", catCodeId);
+        }
+        if(keyword != null && !keyword.isEmpty()) {
+            map.put("keyword", keyword);
+        }
+
+        int total = noticeService.getNoticeCount(map);
+        int size = 20;
+
+        map.put("startRow", (currentPage - 1) * size + 1);
+        map.put("endRow", currentPage * size);
+
+        List<CsNoticePostVO> list = noticeService.getNoticeList(map);
+
+        ArticlePage<CsNoticePostVO> page = new ArticlePage<>(total, currentPage, size, list, keyword);
+
+        String baseUrl = "/cs/notice" + (catCodeId != null && !catCodeId.isEmpty() ? "?catCodeId=" + catCodeId : "");
+        page.setUrl(baseUrl);
+
+        model.addAttribute("articlePage", page);
+        return "cs/notice/list";
+    }
+
+    /**
+     * @method Name : showNoticeDetail
+     * @description : 특정 공지사항 게시글의 상세 내용을 조회하고 조회수를 1 증가시킵니다.
+     * @param postId : 조회할 공지사항의 ID
+     * @param model  : View에 데이터를 전달하기 위한 Model 객체
+     * @return "cs/notice/detail" : 공지사항 상세 페이지 뷰 이름
+     */
+    @GetMapping("/detail")
+    public String showNoticeDetail(@RequestParam("postId") int postId, Model model) {
+        noticeService.increaseViewCount(postId);
+
+        CsNoticePostVO notice = noticeService.getNotice(postId);
+        model.addAttribute("notice", notice);
+
+        if (notice.getFileGroupNo() != null && notice.getFileGroupNo() > 0) {
+            List<FileDetailVO> files = fileService.getFileList(notice.getFileGroupNo());
+            model.addAttribute("files", files);
+        }
+        return "cs/notice/detail";
+    }
+
+    /**
+     * @method Name : showInsertForm
+     * @description : 공지사항 등록 폼을 표시합니다. 관리자 권한이 필요합니다.
+     * @param model : View에 빈 CsNoticePostVO 객체를 전달하기 위한 Model 객체
+     * @return "cs/notice/insert" : 공지사항 등록/수정 폼 페이지 뷰 이름
+     */
+    @GetMapping("/insert")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String showInsertForm(Model model) {
+        model.addAttribute("notice", new CsNoticePostVO());
+        return "cs/notice/insert";
+    }
+
+    /**
+     * @method Name : insertNotice
+     * @description : 새로운 공지사항을 등록합니다. 관리자 권한이 필요합니다.
+     * @param notice      : 폼에서 전송된 공지사항 데이터 VO
+     * @param attachments : 업로드된 첨부파일 배열
+     * @param ra          : 리다이렉트 시 메시지를 전달하기 위한 RedirectAttributes 객체
+     * @return "redirect:/cs/notice" : 처리 후 공지사항 목록으로 리다이렉트
+     */
+    @PostMapping("/insert")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String insertNotice(CsNoticePostVO notice, @RequestParam("attachment") MultipartFile[] attachments,
+                               RedirectAttributes ra) {
+        CustomUser user = (CustomUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        String username = user.getUsername();
+        notice.setAdminId(username);
+
+        long finalGroupNo = fileService.uploadFiles(
+                attachments,
+                "attachment",
+                notice.getFileGroupNo()
+        );
+
+        if (finalGroupNo > 0) {
+            notice.setFileGroupNo((int) finalGroupNo);
+        }
+
+        noticeService.createNotice(notice);
+
+        ra.addFlashAttribute("msg", "공지사항이 등록되었습니다.");
+        return "redirect:/cs/notice";
+    }
+
+    /**
+     * @method Name : showUpdateForm
+     * @description : 기존 공지사항 수정 폼을 표시합니다. 관리자 권한이 필요합니다.
+     * @param postId : 수정할 공지사항의 ID
+     * @param model  : View에 데이터를 전달하기 위한 Model 객체
+     * @return "cs/notice/insert" : 공지사항 등록/수정 폼 페이지 뷰 이름 (재사용)
+     */
+    @GetMapping("/update")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String showUpdateForm(@RequestParam int postId, Model model) {
+        CsNoticePostVO notice = noticeService.getNotice(postId);
+        model.addAttribute("mode", "update");
+        model.addAttribute("notice", notice);
+
+        if (notice.getFileGroupNo() != null && notice.getFileGroupNo() > 0) {
+            model.addAttribute("files",
+                    fileService.getFileList(notice.getFileGroupNo()));
+        }
+        return "cs/notice/insert";
+    }
+
+    /**
+     * @method Name : updateNotice
+     * @description : 기존 공지사항을 수정합니다. 관리자 권한이 필요합니다.
+     * @param notice      : 폼에서 전송된 수정할 공지사항 데이터 VO
+     * @param attachments : 업로드된 첨부파일 배열
+     * @param ra          : 리다이렉트 시 메시지를 전달하기 위한 RedirectAttributes 객체
+     * @return "redirect:/cs/notice/detail?postId={postId}" : 처리 후 공지사항 상세 페이지로 리다이렉트
+     */
+    @PostMapping("/update")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String updateNotice(
+            CsNoticePostVO notice,
+            @RequestParam("attachment") MultipartFile[] attachments,
+            RedirectAttributes ra
+    ) {
+        long finalGroupNo = fileService.uploadFiles(
+                attachments,
+                "attachment",
+                notice.getFileGroupNo()
+        );
+
+        if (finalGroupNo > 0) {
+            notice.setFileGroupNo((int) finalGroupNo);
+        }
+
+        noticeService.modifyNotice(notice);
+        ra.addFlashAttribute("msg", "수정되었습니다.");
+        return "redirect:/cs/notice/detail?postId=" + notice.getPostId();
+    }
+}

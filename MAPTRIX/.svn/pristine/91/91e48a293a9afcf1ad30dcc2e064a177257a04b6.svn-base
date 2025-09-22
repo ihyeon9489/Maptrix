@@ -1,0 +1,128 @@
+package kr.or.ddit.cs.qna.service.impl;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import kr.or.ddit.cs.qna.mapper.CsQnaPostMapper;
+import kr.or.ddit.cs.qna.service.CsQnaPostService;
+import kr.or.ddit.cs.qna.vo.CsQnaAnswerVO;
+import kr.or.ddit.cs.qna.vo.CsQnaPostVO;
+
+@Service
+public class CsQnaPostServiceImpl implements CsQnaPostService {
+
+    private final CsQnaPostMapper qnaMapper;
+
+    @Autowired
+    public CsQnaPostServiceImpl(CsQnaPostMapper qnaMapper) {
+        this.qnaMapper = qnaMapper;
+    }
+
+    /**
+     * 전체 QnA 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaList() {
+        return qnaMapper.selectAllQnas();
+    }
+
+    /**
+     * 페이징 처리된 QnA 목록 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaList(Map<String, Object> map) {
+        return qnaMapper.selectQnasByPage(map);
+    }
+
+    /**
+     * 페이징용 전체 QnA 건수 조회
+     */
+    @Override
+    public int getQnaCount(Map<String, Object> map) {
+        return qnaMapper.selectQnaCount(map);
+    }
+
+    /**
+     * 단일 QnA 조회
+     */
+    @Override
+    public CsQnaPostVO getQna(int quesId) {
+        return qnaMapper.selectQnaById(quesId);
+    }
+
+    /**
+     * 신규 QnA 등록
+     */
+    @Override
+    public void createQna(CsQnaPostVO qna) {
+        qnaMapper.insertQna(qna);
+    }
+
+    /**
+     * QnA 수정
+     */
+    @Override
+    public int modifyQna(CsQnaPostVO qna) {
+        return qnaMapper.updateQna(qna);
+    }
+
+    /**
+     * 조회수 증가
+     */
+    @Override
+    public void increaseViewCount(int quesId) {
+        qnaMapper.incrementViewCount(quesId);
+    }
+
+    /**
+     * 카테고리별 QnA 조회
+     */
+    @Override
+    public List<CsQnaPostVO> getQnaByCategory(String catCodeId) {
+        return qnaMapper.selectQnaByCategory(catCodeId);
+    }
+
+    @Override
+    public int getQnaCountByAnsweredYn(String answeredYn) {
+        // mapper 의 parameterType="string" 이기 때문에 바로 전달
+        return qnaMapper.selectQnaCountByAnsweredYn(answeredYn);
+    }
+
+    @Override
+    public List<CsQnaPostVO> getQnaListByAnsweredYnPaged(Map<String, Object> params) {
+        // params: answeredYn, startRow, endRow
+        return qnaMapper.selectQnasByAnsweredYnPaged(params);
+    }
+
+    /**
+     * 답변용 메소드 @
+     */
+
+    @Override
+    public void removeQna(int quesId) {
+        qnaMapper.markQnaAsDeleted(quesId);
+    }
+
+    @Override
+    public void insertAnswer(CsQnaAnswerVO answer) {
+        qnaMapper.insertAnswer(answer);
+    }
+
+    @Override
+    public void updateAnswer(CsQnaAnswerVO answer) {
+        qnaMapper.updateAnswer(answer);
+    }
+
+    @Override
+    public void deleteAnswer(int ansId) {
+        qnaMapper.deleteAnswer(ansId);
+    }
+
+    @Override
+    public CsQnaAnswerVO getAnswerByQuesId(int quesId) {
+        return qnaMapper.selectAnswerByQuesId(quesId);
+    }
+}

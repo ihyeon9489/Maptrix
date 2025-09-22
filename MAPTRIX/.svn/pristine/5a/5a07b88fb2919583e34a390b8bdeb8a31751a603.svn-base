@@ -1,0 +1,23 @@
+package kr.or.ddit.startup.main;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+// 현재 체크리스트가 곧 start-up 중분류의 main임
+// 이 페이지를 잘 꾸미면 checklist와 각 게시판(멘토링,2d도면,자랑게시판)으로 연결이 가능할 듯.(comment by 세진)
+
+@Controller
+@RequestMapping("/start-up")
+public class SuMainController {
+
+    // 1. 창업 메인 페이지
+    // http://localhost/start-up
+    @GetMapping
+    public String startUpMain() {
+        // 실제 JSP 파일 경로: /WEB-INF/views/starup/main.jsp
+        return "startup/main";
+    }
+
+  
+}

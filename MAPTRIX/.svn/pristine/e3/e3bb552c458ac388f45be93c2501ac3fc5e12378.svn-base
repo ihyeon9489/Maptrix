@@ -1,0 +1,940 @@
+@charset "UTF-8";
+
+/* ===========================
+   Vars
+=========================== */
+:root {
+    --gnb-h: 64px; /* 헤더 바 실제 높이 */
+    --mega-h: 320px; /* 펼쳐지는 패널 높이 */
+    --mega-inner-top: 16px; /* 패널 내부 시작 Y */
+}
+
+/* ===========================
+   Global / Reset
+=========================== */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+body {
+    margin: 0;
+    color: #333;
+    line-height: 1.6;
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans KR', sans-serif;
+}
+
+.content-container {
+    min-width: 1650px;
+    width: 100%;
+    margin: 20px auto 100px;
+    padding: 20px;
+}
+
+/* ===========================
+   Header / Topbar
+=========================== */
+.header {
+    min-width: 1650px;
+    width: 100%;
+    /* 네이비 배경은 .wrap_gnb::before 에서만 그린다 */
+    background: transparent;
+    border: 0;
+}
+
+.inner {
+    width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+}
+
+.logo img {
+    height: 42px;
+}
+
+/* Search */
+.search-area {
+    flex: 1;
+    max-width: 500px;
+    margin: 0 20px;
+}
+
+.search-button {
+    width: 100%;
+    padding: 10px 16px;
+    border: 1px solid #ccc;
+    border-radius: 25px;
+    background: #fff;
+    font-size: 14px;
+    text-align: left;
+    color: #888;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.search-button:hover {
+    border-color: #36f;
+    color: #36f;
+}
+
+/* Auth/Profile */
+.auth-area {
+    margin-left: 0;
+    display: contents;
+    font-size: 14px;
+}
+
+.auth-area a {
+    color: #333;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color .2s;
+}
+
+.auth-area a:hover {
+    color: #36f;
+}
+
+.header-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.greeting .welcome {
+    color: #666;
+    font-size: 13px;
+}
+
+.greeting .username {
+    color: #000;
+    font-weight: bold;
+}
+
+.button-wrap button {
+    padding: 8px 16px;
+    background: #36f;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    border: 0;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+.button-wrap button:hover {
+    background: #145de6;
+}
+
+/* ===========================
+   GNB Grid
+=========================== */
+.wrap_gnb {
+    width: 100%;
+    min-height: var(--gnb-h);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    padding: 0 32px;
+
+    /* mega menu base */
+    position: relative;
+    overflow: visible;
+    transition: padding-bottom .18s ease, border-bottom-color .18s ease;
+}
+
+/* 네이비 바(64px)는 before로 고정 페인트 */
+.wrap_gnb::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--gnb-h);
+    background: #003c66;
+    border-bottom: 1px solid rgba(255, 255, 255, .25);
+    z-index: 1; /* 텍스트/드롭다운보다 뒤 */
+}
+
+
+/* 펼칠 때: 헤더 높이만 늘어나고 배경은 투명 → 흰 패널만 내려옴 */
+
+.wrap_gnb:hover::before {
+    border-bottom-color: rgba(0, 0, 0, .06); /* 밑줄 밝게 */
+}
+
+.wrap_gnb:hover::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+.gnb-left {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+}
+
+.gnb-left img {
+    display: block;
+}
+
+.gnb-center {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 95px;
+}
+
+.gnb-right {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.wrap_gnb span.txt,
+.gnb-right a {
+    color: #fff;
+}
+
+.gnb-right a {
+    text-decoration: none;
+    font-weight: 500;
+    transition: opacity .2s;
+}
+
+.gnb-right a:hover {
+    opacity: .85;
+}
+
+.util-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .25);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.util-link:hover {
+    opacity: .85;
+    color: #fff;
+}
+
+/* 1depth */
+.depth1 {
+    display: block;
+    padding: 16px 0;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 20px;
+    position: relative;
+    color: inherit;
+    z-index: 20; /* 텍스트는 패널 위 */
+}
+
+.depth1:hover .txt {
+    color: #b9ddff;
+}
+
+.depth1.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 2px;
+    background: #b9ddff;
+    opacity: .9;
+    margin: 0 auto;
+    width: 70%;
+}
+
+/* ===========================
+   Dropdown base (.depth2)
+=========================== */
+.header, .wrap_gnb, .gnb-center, .major {
+    position: relative;
+}
+
+.major.has-sub {
+    position: relative;
+}
+
+.depth2 {
+    position: absolute;
+    top: calc(100% + var(--mega-inner-top)) !important; /* 패널 안에서 시작 */
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    z-index: 20; /* 패널 위에서 보이도록 */
+
+}
+
+.depth2 li {
+    white-space: nowrap;
+}
+
+.depth2 a {
+    display: block;
+    padding: 9px 12px;
+    color: #222;
+    font-size: 15px;
+    border-radius: 8px;
+    text-decoration: none;
+    background: transparent;
+}
+
+/* 드롭다운 hover 스타일 수정 */
+.depth2 a:hover {
+    background: none !important; /* 배경(사각형) 제거 */
+    color: #003c66; /* 글자 색상 변경 */
+    text-decoration: underline; /* 밑줄 추가 */
+    font-weight: 600; /* (선택) 글자 두껍게 */
+}
+
+
+/* 키보드 접근성 & 호버 시 열림 */
+.major.has-sub:focus-within > .depth2 {
+    display: block;
+}
+
+.wrap_gnb:hover .depth2 {
+    display: block !important;
+}
+
+/* 열렸을 때 상단 텍스트 컬러 */
+.wrap_gnb:hover .depth1 .txt {
+    color: #b9ddff;
+}
+
+/* ===========================
+   Family site / misc
+=========================== */
+.familysite {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+}
+
+.familysite .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 13px;
+    text-decoration: none;
+    color: #444;
+    border-radius: 4px;
+    transition: background-color .2s;
+}
+
+.familysite .item:hover {
+    background: #f0f0f0;
+}
+
+.close {
+    position: absolute;
+    top: 50px;
+    right: 50px;
+}
+
+.close img {
+    height: 12px;
+}
+
+/* ===========================
+   Notification
+=========================== */
+.notification-area {
+    position: relative;
+    margin: 0 20px;
+    display: flex;
+    align-items: center;
+}
+
+#notification-bell-icon {
+    font-size: 24px;
+    color: #fff;
+    cursor: pointer;
+    transition: color .2s;
+}
+
+#notification-bell-icon:hover {
+    color: #ddd;
+}
+
+#notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -10px;
+    background: red;
+    color: #fff;
+    border-radius: 50%;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: bold;
+    border: 1px solid #fff;
+}
+
+#notification-panel {
+    position: absolute;
+    top: 150%;
+    right: 0;
+    width: 350px;
+    max-height: 400px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+    z-index: 1000;
+    color: #333;
+}
+
+#notification-panel .panel-header {
+    padding: 10px 15px;
+    border-bottom: 1px solid #eee;
+}
+
+#notification-panel .panel-header h4 {
+    margin: 0;
+}
+
+#notification-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#notification-list li {
+    padding: 15px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color .2s;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+#notification-list li:last-child {
+    border-bottom: 0;
+}
+
+#notification-list li:hover {
+    background: #f8f9fa;
+}
+
+#notification-list li a {
+    text-decoration: none;
+    color: inherit;
+}
+
+#notification-list li.is-read {
+    color: #888;
+    background: #fdfdfd;
+}
+
+/* ===========================
+   Calculator Modal
+=========================== */
+#calculatorModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .6);
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.calculator-modal-content {
+    width: 1100px;
+    height: 800px;
+    max-width: none;
+    max-height: none;
+    border-radius: 8px;
+    background: #fff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#calculatorModalTitle {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.calculator-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F3F3E0;
+    height: 50px;
+    padding: 0 16px;
+    position: relative;
+}
+
+.calculator-modal-close {
+    position: absolute;
+    right: 16px;
+    cursor: pointer;
+}
+
+.calculator-modal-body {
+    flex: 1 1 auto;
+    overflow: visible;
+}
+
+.calculator-modal-body iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* ===========================
+   Main (slider/cards)
+=========================== */
+.main {
+    width: 100%;
+}
+
+.main-img-slider.no-jump {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    height: 606.6px;
+}
+
+.slide-track {
+    display: flex;
+    height: 100%;
+    width: calc(50% * 6);
+    animation: scrollLoop 30s linear infinite;
+    font-size: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.mimg {
+    flex-shrink: 0;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@keyframes scrollLoop {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.menu-button-section {
+    width: 100%;
+    background: #F3F3E0;
+}
+
+.menu-button-section .menu-buttons {
+    width: 1200px;
+    margin: auto;
+    text-align: center;
+    display: grid;
+    grid-template-columns:repeat(3, 1fr);
+    justify-items: center;
+    padding: 50px;
+}
+
+.menu-button-section .menu-buttons > div {
+    width: 90%;
+    margin: 20px;
+    padding: 10px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 3px 8px -5px;
+    cursor: pointer;
+}
+
+.menu-button-section .menu-buttons div div {
+    width: 180px;
+    margin: auto;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.menu-button-section .menu-buttons div .Mlogo {
+    height: 80px;
+    margin: auto;
+}
+
+.job-cards-container {
+    margin-bottom: 40px;
+}
+
+.deadline-alert {
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-right: 8px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.deadline-d1 {
+    background: #FF6A67;
+}
+
+.deadline-d2 {
+    background: #FFAAA7;
+}
+
+.slide-controllers {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 20px;
+    gap: 10px;
+}
+
+.slide-btn {
+    background: #f0f0f0;
+    border: 0;
+    padding: 8px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all .3s;
+}
+
+.slide-btn:hover {
+    background: #e0e0e0;
+}
+
+.slide-btn.active {
+    background: #007bff;
+    color: #fff;
+}
+
+#cardsWrapper {
+    overflow: hidden;
+}
+
+.cards-inner {
+    display: flex;
+    width: 200%;
+    transition: transform .5s ease;
+}
+
+.cards-inner > .job-cards-container {
+    flex: 0 0 50%;
+    box-sizing: border-box;
+    padding: 0 10px;
+}
+
+.Mlogo {
+    filter: invert(50%) sepia(77%) saturate(287%) hue-rotate(173deg) brightness(92%) contrast(88%);
+}
+
+/* ===========================
+   Responsive
+=========================== */
+@media (max-width: 1100px) {
+    .gnb-center {
+        display: none;
+    }
+
+    .mbtn {
+        display: block;
+    }
+}
+
+.mbtn {
+    display: none;
+}
+
+.mbtn button {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    color: #fff;
+    background: transparent;
+    cursor: pointer;
+}
+
+@media (max-width: 992px) {
+    .org-card {
+        width: calc(50% - 20px);
+    }
+}
+
+@media (max-width: 768px) {
+    .org-card {
+        width: 100%;
+    }
+}
+
+/* ===========================
+   Mobile Drawer
+=========================== */
+.drawer {
+    position: fixed;
+    inset: 0;
+    display: none;
+    background: rgba(0, 0, 0, .35);
+    z-index: 1001;
+}
+
+.drawer.open {
+    display: block;
+}
+
+.drawer .panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: 86%;
+    max-width: 420px;
+    background: #fff;
+    border-left: 1px solid rgba(0, 0, 0, .06);
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer .p-head {
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+}
+
+.drawer .p-body {
+    padding: 8px 8px 16px;
+    overflow: auto;
+}
+
+.acco {
+    border: 1px solid #eee;
+    border-radius: 12px;
+    margin: 8px;
+    overflow: hidden;
+}
+
+.acco summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 14px;
+    font-weight: 800;
+}
+
+.acco summary::-webkit-details-marker {
+    display: none;
+}
+
+.acco .inner {
+    padding: 8px 12px 12px;
+    display: grid;
+    gap: 6px;
+}
+
+.acco a {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #222;
+    background: #f7f8f9;
+    text-decoration: none;
+}
+
+.acco a:hover {
+    background: #eef1f4;
+}
+
+/* === 균일 정렬: 중앙 메뉴를 등분 === */
+.gnb-center {
+    /* 가운데 영역의 전체 폭(원하면 숫자만 바꿔) */
+    width: min(1280px, calc(100vw - 64px));
+    margin: 0 auto;
+
+    display: flex;
+    align-items: center;
+
+    /* 각 major를 같은 너비로 등분 */
+    gap: 0; /* 고정 간격이 필요하면 24px 등으로 변경 */
+    justify-content: space-between;
+}
+
+.gnb-center .major {
+    flex: 1 1 0; /* ← 등분의 핵심 */
+    text-align: center; /* 1depth 텍스트 중앙 */
+}
+
+/* === 드롭다운 카드 폭을 모두 동일하게 === */
+:root {
+    --dropdown-w: 220px; /* 원하는 공통 폭 */
+}
+
+.depth2 {
+    width: var(--dropdown-w);
+    left: 50%;
+    transform: translateX(-50%); /* 각 major의 한가운데 정렬 유지 */
+}
+
+/* 항목 텍스트는 좌측 맞춤(가독성) */
+.depth2 a {
+    text-align: left;
+}
+
+/* (선택) 1depth의 클릭영역이 flex 등분에 영향 안 주도록 */
+.gnb-center .major .depth1 {
+    display: inline-block;
+}
+
+/* 드롭다운 항목 텍스트 중앙정렬 */
+.depth2 a {
+    text-align: center; /* 가장 간단한 방법 */
+}
+
+/* (옵션) 아이콘/뱃지 등도 정확히 가운데 두고 싶다면 flex로 */
+.depth2 a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.wrap_gnb .depth2 > li > a {
+    display: block !important;
+    width: 160px; /* 원하는 고정 폭 */
+    margin: 2px auto; /* 가운데 */
+    text-align: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+}
+
+/* 1) 헤더를 위로 띄워서(쌓임맥락) 아래 콘텐츠 위에 겹치게 */
+.header {
+    position: relative;
+    z-index: 2000;
+}
+
+/* 2) 레이아웃 밀림 제거: hover 때 헤더 높이(패딩) 확장 금지 */
+.wrap_gnb:hover {
+    padding-bottom: 0 !important;
+}
+
+/* 3) 흰색 전체 패널(::after)을 마우스로 hover 유지 가능하게 */
+.wrap_gnb::after {
+    pointer-events: auto;
+}
+
+/* ▼ 네이비바 아래로 내려오는 '투명 흰색' 오버레이 패널 */
+.wrap_gnb::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--gnb-h);
+    height: var(--mega-h);
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: saturate(150%) blur(4px);
+    border-top: 1px solid rgba(0, 0, 0, .06);
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .14);
+
+    /* ▼ 처음에는 접힌 상태(위→아래로 펼침) */
+    transform-origin: top;
+    transform: scaleY(0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    /* ▼ 블라인드 전환 */
+    transition: transform .32s cubic-bezier(.22, .61, .36, 1),
+    opacity .18s ease,
+    visibility 0s linear .32s; /* 닫힐 때 깜빡임 방지 */
+    z-index: 10;
+}
+
+/* ▼ 열릴 때 (hover + 키보드 접근) */
+.wrap_gnb:hover::after,
+.wrap_gnb:focus-within::after {
+    transform: scaleY(1);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform .38s cubic-bezier(.2, .8, .2, 1),
+    opacity .2s ease,
+    visibility 0s;
+}
+
+/* 패널 보이기 (레이아웃은 그대로, 겹쳐서 표시) */
+.wrap_gnb:hover {
+    padding-bottom: 0 !important;
+}
+
+.wrap_gnb:hover::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* 네이비 바는 맨 뒤 */
+.wrap_gnb::before {
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* 흰 패널은 본문 위, 메뉴 아래 */
+.wrap_gnb::after {
+    z-index: 20;
+}
+
+/* 10 → 20 (조금 여유 있게) */
+
+/* 좌/중앙/우 컨텐츠 전체를 패널 위로 */
+.gnb-left, .gnb-center, .gnb-right {
+    position: relative;
+    z-index: 30;
+}
+
+/* (선택) 드롭다운 자체를 더 위로 – 꼭 필요하진 않지만 안전빵 */
+.depth2 {
+    z-index: 40;
+}
+

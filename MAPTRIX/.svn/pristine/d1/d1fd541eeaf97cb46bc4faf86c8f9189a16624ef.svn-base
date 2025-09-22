@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.user.my.community.mapper.MypageMapper">
+
+    <select id="selectPostsByBizCode" parameterType="map"
+        resultType="kr.or.ddit.community.free.vo.CommFreePostVO">
+	    SELECT
+	        POST_ID, USER_ID, CAT_CODE_ID, TITLE, VIEW_COUNT, CREATED_AT, RNUM
+	    FROM (
+	        SELECT
+	            ROWNUM AS PAGINATION_RNUM, A.*
+	        FROM (
+	            SELECT
+	                A.POST_ID, A.USER_ID
+	                , (SELECT B.BIZ_NAME FROM CODE_BIZ B WHERE B.BIZ_CODE_ID = A.CAT_CODE_ID) CAT_CODE_ID
+	                , A.TITLE, A.VIEW_COUNT, A.CREATED_AT,
+	                ROW_NUMBER() OVER (PARTITION BY A.CAT_CODE_ID ORDER BY A.POST_ID ASC) AS RNUM
+	            FROM COMM_FREE_POST A
+	            WHERE 1=1
+	            AND A.IS_DELETED = 'N'
+	            <if test="userId != null and userId != ''">
+	                AND A.USER_ID = #{userId}
+	            </if>
+	            <if test="keyword != null and keyword != ''">
+	                AND (A.TITLE LIKE '%' || #{keyword} || '%' OR A.CONTENT LIKE '%' || #{keyword} || '%')
+	            </if>
+	        ) A
+	    )
+	    WHERE PAGINATION_RNUM BETWEEN #{startRow} AND #{endRow}
+	</select>
+
+    <select id="countPostsByBizCode" parameterType="map" resultType="int">
+        SELECT COUNT(*)
+        FROM COMM_FREE_POST A
+        WHERE 1=1
+        AND A.IS_DELETED = 'N'
+        <if test="userId != null and userId != ''">
+            AND A.USER_ID = #{userId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (A.TITLE LIKE '%' || #{keyword} || '%' OR A.CONTENT LIKE '%' || #{keyword} || '%')
+        </if>
+    </select>
+    
+    <select id="selectPostById" parameterType="int" resultType="kr.or.ddit.community.free.vo.CommFreePostVO">
+        SELECT
+            POST_ID, USER_ID, CAT_CODE_ID, TITLE, CONTENT, VIEW_COUNT, CREATED_AT, UPDATED_AT, FILE_GROUP_NO
+        FROM COMM_FREE_POST
+        WHERE POST_ID = #{postId} AND IS_DELETED = 'N'
+    </select>
+    
+    <update id="incrementViewCount" parameterType="int">
+        UPDATE COMM_FREE_POST
+        SET VIEW_COUNT = NVL(VIEW_COUNT, 0) + 1
+        WHERE POST_ID = #{postId}
+    </update>
+    
+    <insert id="insertPost" parameterType="kr.or.ddit.community.free.vo.CommFreePostVO">
+        <selectKey keyProperty="postId" order="BEFORE" resultType="int">
+            SELECT COMM_FREE_POST_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO COMM_FREE_POST (
+            POST_ID, USER_ID, CAT_CODE_ID, TITLE, CONTENT, FILE_GROUP_NO
+        ) VALUES (
+            #{postId}, #{userId}, #{catCodeId}, #{title}, #{content}, #{fileGroupNo}
+        )
+    </insert>
+
+    <update id="updatePost"
+            parameterType="kr.or.ddit.community.free.vo.CommFreePostVO">
+        UPDATE COMM_FREE_POST
+        <set>
+            <if test="title != null and title != ''">TITLE = #{title},</if>
+            <if test="content != null and content != ''">CONTENT = #{content},</if>
+            <if test="fileGroupNo != null and fileGroupNo > 0">FILE_GROUP_NO = #{fileGroupNo},</if>
+            UPDATED_AT = SYSDATE
+        </set>
+        WHERE POST_ID = #{postId}
+    </update>
+
+    <update id="softDeletePostById" parameterType="int">
+        UPDATE COMM_FREE_POST
+        SET IS_DELETED = 'Y',
+            UPDATED_AT = SYSDATE
+        WHERE POST_ID = #{postId}
+    </update>
+    
+    <select id="countPostsByUserId" parameterType="string" resultType="int">
+	    SELECT COUNT(*)
+	    FROM COMM_FREE_POST
+	    WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+    
+    <select id="selectPostsByUserId" parameterType="map"
+            resultType="kr.or.ddit.community.free.vo.CommFreePostVO">
+        SELECT
+            POST_ID, USER_ID, TITLE, VIEW_COUNT, CREATED_AT
+        FROM COMM_FREE_POST
+        WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+        ORDER BY CREATED_AT DESC
+    </select>
+
+    <select id="countCommentsByUserId" parameterType="string" resultType="int">
+        SELECT COUNT(*)
+        FROM COMM_FREE_COMMENT
+        WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+    </select>
+    
+    <select id="selectCommentsByUserId" parameterType="string" resultType="kr.or.ddit.community.free.vo.CommFreeCommentVO">
+        SELECT
+            COMMENT_ID, POST_ID, USER_ID, CONTENT, CREATED_AT
+        FROM COMM_FREE_COMMENT
+        WHERE USER_ID = #{userId} AND IS_DELETED = 'N'
+        ORDER BY CREATED_AT DESC
+    </select>
+</mapper>

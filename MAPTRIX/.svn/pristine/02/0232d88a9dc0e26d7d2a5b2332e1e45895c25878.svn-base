@@ -1,0 +1,9 @@
+package kr.or.ddit.attraction.apply.service;
+
+import kr.or.ddit.attraction.apply.vo.StBizApplyVO;
+
+public interface StBizApplyService {
+
+	int insertStBizApply(StBizApplyVO info);
+
+}

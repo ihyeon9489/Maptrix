@@ -1,0 +1,33 @@
+package kr.or.ddit.admin.stats.user.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import kr.or.ddit.admin.stats.user.vo.DailySignupVO;
+import kr.or.ddit.admin.stats.user.vo.LogUserEventVO;
+import kr.or.ddit.admin.stats.user.vo.ModuleDailyCountVO;
+import kr.or.ddit.admin.stats.user.vo.UserStatsSummaryVO;
+
+@Mapper
+public interface UserStatsMapper {
+
+    int insertUserEvent(LogUserEventVO vo);
+
+    // from, to는 "YYYY-MM-DD" 문자열 또는 Date로 바꿔 사용 가능
+    UserStatsSummaryVO selectKpiSummary(
+        @Param("from") String from,
+        @Param("to")   String to
+    );
+
+    List<ModuleDailyCountVO> selectModuleDailyCounts(
+        @Param("from") String from,
+        @Param("to")   String to
+    );
+
+    List<DailySignupVO> selectDailySignups(
+        @Param("from") String from,
+        @Param("to")   String to
+    );
+}

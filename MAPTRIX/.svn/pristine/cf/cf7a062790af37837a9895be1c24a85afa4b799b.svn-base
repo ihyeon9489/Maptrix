@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kr.or.ddit.admin.stats.user.mapper.UserStatsMapper">
+
+    <insert id="insertUserEvent" parameterType="kr.or.ddit.admin.stats.user.vo.LogUserEventVO">
+        INSERT INTO LOG_USER_EVENT (
+            USER_ID, EVENT_TYPE, FEATURE, CHANNEL, CLIENT_IP,
+            PARAM_JSON, CONTEXT_JSON, RESULT_ROWS, DURATION_MS, STATUS, RUN_AT
+        ) VALUES (
+            #{userId},
+            #{eventType},
+            #{feature},
+            #{channel},
+            #{clientIp},
+            #{paramJson,jdbcType=CLOB},
+            #{contextJson,jdbcType=CLOB},
+            #{resultRows},
+            #{durationMs},
+            #{status},
+            #{runAt}
+        )
+    </insert>
+
+    <select id="selectKpiSummary"
+            parameterType="map"
+            resultType="kr.or.ddit.admin.stats.user.vo.UserStatsSummaryVO">
+        WITH P AS (
+            SELECT
+                TO_DATE(#{from}, 'YYYY-MM-DD') AS FROM_DT,
+                TO_DATE(#{to},   'YYYY-MM-DD') AS TO_DT
+            FROM dual
+        ),
+        -- 기간 내 활동 사용자(중복 제거)
+        ACTIVE AS (
+            SELECT USER_ID
+            FROM LOG_USER_EVENT, P
+            <if test="true">
+            <![CDATA[
+            WHERE RUN_AT >= TRUNC(P.FROM_DT)
+              AND RUN_AT <  TRUNC(P.TO_DT) + 1
+            ]]>
+            </if>
+            GROUP BY USER_ID
+        ),
+        -- 기간 내 2일 이상 활동 사용자
+        REPEATERS AS (
+            SELECT USER_ID
+            FROM (
+                SELECT USER_ID, COUNT(DISTINCT TRUNC(RUN_AT)) AS ACTIVE_DAYS
+                FROM LOG_USER_EVENT, P
+                <if test="true">
+                <![CDATA[
+                WHERE RUN_AT >= TRUNC(P.FROM_DT)
+                  AND RUN_AT <  TRUNC(P.TO_DT) + 1
+                ]]>
+                </if>
+                GROUP BY USER_ID
+            )
+            WHERE ACTIVE_DAYS >= 2
+        )
+        SELECT
+            -- DAU: to 날짜 기준
+            (SELECT COUNT(DISTINCT USER_ID)
+               FROM LOG_USER_EVENT, P
+              WHERE TRUNC(RUN_AT) = TRUNC(P.TO_DT)) AS dau,
+
+            -- MAU: to 기준 최근 30일
+            (SELECT COUNT(DISTINCT USER_ID)
+               FROM LOG_USER_EVENT, P
+               <if test="true">
+               <![CDATA[
+              WHERE RUN_AT >= TRUNC(P.TO_DT) - 29
+                AND RUN_AT <  TRUNC(P.TO_DT) + 1
+               ]]>
+               </if>
+              ) AS mau,
+
+            -- 기간 신규가입
+            (SELECT COUNT(*)
+               FROM USERS U, P
+               <if test="true">
+               <![CDATA[
+              WHERE U.CREATED_AT >= TRUNC(P.FROM_DT)
+                AND U.CREATED_AT <  TRUNC(P.TO_DT) + 1
+               ]]>
+               </if>
+              ) AS newUsers,
+
+            -- 기간 내 활동 사용자 수, 2일 이상 활동자 수
+            (SELECT COUNT(*) FROM ACTIVE)   AS activeUsers,
+            (SELECT COUNT(*) FROM REPEATERS) AS repeatUsers
+        FROM dual
+    </select>
+
+    <select id="selectModuleDailyCounts"
+            parameterType="map"
+            resultType="kr.or.ddit.admin.stats.user.vo.ModuleDailyCountVO">
+        SELECT
+            TRUNC(RUN_AT) AS statDate,
+            SUM(CASE WHEN FEATURE = 'ANALYSIS'  THEN 1 ELSE 0 END) AS analysisCount,
+            SUM(CASE WHEN FEATURE = 'COMMUNITY' THEN 1 ELSE 0 END) AS communityCount,
+            SUM(CASE WHEN FEATURE = 'STAMP'     THEN 1 ELSE 0 END) AS stampCount,
+            SUM(CASE WHEN FEATURE = 'API'       THEN 1 ELSE 0 END) AS apiCount,
+            SUM(CASE WHEN FEATURE = 'DRAWING'   THEN 1 ELSE 0 END) AS drawingCount
+        FROM LOG_USER_EVENT
+        <where>
+            <![CDATA[
+                RUN_AT >= TO_DATE(#{from}, 'YYYY-MM-DD')
+              AND RUN_AT <  TO_DATE(#{to},   'YYYY-MM-DD') + 1
+            ]]>
+        </where>
+        GROUP BY TRUNC(RUN_AT)
+        ORDER BY statDate
+    </select>
+
+    <select id="selectDailySignups"
+            parameterType="map"
+            resultType="kr.or.ddit.admin.stats.user.vo.DailySignupVO">
+        SELECT
+            TRUNC(CREATED_AT) AS statDate,
+            COUNT(*)          AS newUsers
+        FROM USERS
+        <where>
+            <![CDATA[
+                CREATED_AT >= TO_DATE(#{from}, 'YYYY-MM-DD')
+              AND CREATED_AT <  TO_DATE(#{to},   'YYYY-MM-DD') + 1
+            ]]>
+        </where>
+        GROUP BY TRUNC(CREATED_AT)
+        ORDER BY statDate
+    </select>
+
+</mapper>

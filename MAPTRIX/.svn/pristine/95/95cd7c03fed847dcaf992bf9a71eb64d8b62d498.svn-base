@@ -1,0 +1,58 @@
+package kr.or.ddit.notification.service.impl;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.messaging.simp.SimpMessagingTemplate; // SimpMessagingTemplate 임포트
+import org.springframework.stereotype.Service;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import kr.or.ddit.notification.mapper.NotificationMapper;
+import kr.or.ddit.notification.service.NotificationService;
+import kr.or.ddit.notification.vo.UserNotifiedVO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class NotificationServiceImpl implements NotificationService {
+
+    private final NotificationMapper notificationMapper;
+    private final SimpMessagingTemplate messagingTemplate; // ◀◀ 추가
+    private final ObjectMapper objectMapper; // JSON 변환용 (필요하다면)
+
+    @Override
+    public void createNotification(UserNotifiedVO notificationVO) {
+        // 1. DB에 알림 정보를 저장합니다.
+        notificationMapper.insertNotification(notificationVO);
+        log.info("새로운 알림이 DB에 저장되었습니다. userId: {}", notificationVO.getUserId());
+
+        // 2. 실시간 알림을 보냅니다.
+        // 클라이언트에게 새로운 알림이 도착했음을 알리는 payload를 만듭니다.
+        // 새로운 알림이 왔을 때 알림 개수를 다시 조회하도록 푸시
+        int unreadCount = countUnreadNotifications(notificationVO.getUserId());
+
+        messagingTemplate.convertAndSendToUser(
+            notificationVO.getUserId(),
+            "/topic/notifications/unread-count",
+            unreadCount
+        );
+    }
+
+    @Override
+    public List<UserNotifiedVO> getNotificationsByUserId(String userId) {
+        return notificationMapper.selectNotificationsByUserId(userId);
+    }
+
+    @Override
+    public int countUnreadNotifications(String userId) {
+        return notificationMapper.countUnreadNotificationsByUserId(userId);
+    }
+
+    @Override
+    public void markAllAsRead(String userId) {
+        notificationMapper.markAllAsReadByUserId(userId);
+    }
+}

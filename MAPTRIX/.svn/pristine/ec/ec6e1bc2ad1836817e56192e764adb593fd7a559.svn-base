@@ -1,0 +1,53 @@
+package kr.or.ddit.user.my.openapi.controller;
+
+import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import kr.or.ddit.common.vo.openapi.ApiApplicationVO;
+import kr.or.ddit.openapi.apply.service.OpenApiService;
+import kr.or.ddit.openapi.apply.vo.MySubscriptionVO;
+
+@Controller
+@RequestMapping("/my/openapi/status")
+public class MyOpenApiController {
+	
+	@Autowired OpenApiService openApiService;
+	
+	
+    /**
+     * @method Name : myApiStatus
+     * @Description : 로그인한 사용자의 API 신청/구독 현황 페이지로 이동한다.
+     * @param model : View에 데이터를 전달하기 위한 Model 객체
+     * @param principal : 현재 로그인한 사용자 정보를 담고 있는 객체
+     * @return : 나의 API 현황을 보여줄 View의 논리적 경로
+     */
+    @GetMapping
+    public String myApiStatus(Model model, Principal principal) {
+        String userId = principal.getName();
+
+        // 승인됨(구독) - 기존 그대로
+        List<MySubscriptionVO> approved = openApiService.findMySubscriptionList(userId);
+        model.addAttribute("mySubscriptionList", approved);
+
+        // 대기/반려 - 신규
+        List<ApiApplicationVO> apps = openApiService.selectMyApplicationsExceptApproved(userId);
+        List<ApiApplicationVO> pending  = new ArrayList<>();
+        List<ApiApplicationVO> rejected = new ArrayList<>();
+        for (ApiApplicationVO a : apps) {
+            if ("PENDING".equals(a.getStatus()))  pending.add(a);
+            else if ("REJECTED".equals(a.getStatus())) rejected.add(a);
+        }
+        model.addAttribute("pendingList",  pending);
+        model.addAttribute("rejectedList", rejected);
+
+        return "my/openapi/myApiStatus"; // JSP 경로
+    }
+
+}
